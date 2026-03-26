@@ -1,0 +1,81 @@
+export interface KubernetesRule {
+  apiGroups: string[];
+  resources: string[];
+  verbs: string[];
+  resourceNames?: string[];
+  nonResourceURLs?: string[];
+}
+
+export interface ClusterRoleMetadata {
+  name: string;
+  annotations?: Record<string, string>;
+  labels?: Record<string, string>;
+  creationTimestamp?: string;
+  resourceVersion?: string;
+  uid?: string;
+}
+
+export interface ClusterRole {
+  apiVersion: string;
+  kind: string;
+  metadata: ClusterRoleMetadata;
+  rules: KubernetesRule[];
+  aggregationRule?: {
+    clusterRoleSelectors: Array<{
+      matchLabels: Record<string, string>;
+    }>;
+  };
+}
+
+export interface RuleOrigin {
+  apiGroups: string[];
+  resources: string[];
+  verbs: string[];
+}
+
+export interface ResourcePermissions {
+  resource: string;
+  verbs: Set<string>;
+  /** Verbs that the K8s API actually supports for this resource (from discovery). Null if unknown. */
+  apiVerbs: Set<string> | null;
+  /** Maps each verb to the original rule(s) that granted it */
+  verbOrigins: Map<string, RuleOrigin[]>;
+}
+
+export interface GroupedPermission {
+  apiGroup: string;
+  displayName: string;
+  resources: ResourcePermissions[];
+}
+
+export interface RoleSummary {
+  roleName: string;
+  roleKind: string;
+  apiGroupCount: number;
+  resourceCount: number;
+  uniqueVerbs: string[];
+}
+
+export const VERB_CATEGORIES: Record<string, { label: string; color: string }> = {
+  get: { label: "Read", color: "var(--color-read)" },
+  list: { label: "Read", color: "var(--color-read)" },
+  watch: { label: "Read", color: "var(--color-read)" },
+  create: { label: "Write", color: "var(--color-write)" },
+  update: { label: "Write", color: "var(--color-write)" },
+  patch: { label: "Write", color: "var(--color-write)" },
+  delete: { label: "Delete", color: "var(--color-delete)" },
+  deletecollection: { label: "Delete", color: "var(--color-delete)" },
+  impersonate: { label: "Other", color: "var(--color-other)" },
+};
+
+export const VERB_ORDER = [
+  "get",
+  "list",
+  "watch",
+  "create",
+  "update",
+  "patch",
+  "delete",
+  "deletecollection",
+  "impersonate",
+];

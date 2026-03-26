@@ -1,0 +1,201 @@
+import yaml from "js-yaml";
+import type {
+  ClusterRole,
+  GroupedPermission,
+  ResourcePermissions,
+  RoleSummary,
+  KubernetesRule,
+  RuleOrigin,
+} from "../types";
+import { VERB_ORDER } from "../types";
+import type { ResourceRegistry } from "./k8sApiClient";
+
+function getDisplayName(apiGroup: string): string {
+  if (apiGroup === "") return "core (v1)";
+  return apiGroup;
+}
+
+export function parseClusterRole(yamlContent: string): ClusterRole {
+  return yaml.load(yamlContent) as ClusterRole;
+}
+
+export function groupRules(
+  rules: KubernetesRule[],
+  originalRules: KubernetesRule[],
+  registry?: ResourceRegistry | null
+): GroupedPermission[] {
+  const groupMap = new Map<string, Map<string, Set<string>>>();
+  const originsMap = new Map<string, Map<string, Map<string, RuleOrigin[]>>>();
+
+  for (const rule of rules) {
+    for (const apiGroup of rule.apiGroups) {
+      if (!groupMap.has(apiGroup)) {
+        groupMap.set(apiGroup, new Map());
+        originsMap.set(apiGroup, new Map());
+      }
+      const resourceMap = groupMap.get(apiGroup)!;
+      const resourceOrigins = originsMap.get(apiGroup)!;
+
+      for (const resource of rule.resources) {
+        if (!resourceMap.has(resource)) {
+          resourceMap.set(resource, new Set());
+          resourceOrigins.set(resource, new Map());
+        }
+        const verbSet = resourceMap.get(resource)!;
+        for (const verb of rule.verbs) {
+          verbSet.add(verb);
+        }
+      }
+    }
+  }
+
+  for (const origRule of originalRules) {
+    const snapshot: RuleOrigin = {
+      apiGroups: origRule.apiGroups,
+      resources: origRule.resources,
+      verbs: origRule.verbs,
+    };
+
+    const matchesAllApiGroups = origRule.apiGroups.includes("*");
+    const matchesAllResources = origRule.resources.includes("*");
+    const matchesAllVerbs = origRule.verbs.includes("*");
+
+    const apiGroupsToCheck = matchesAllApiGroups
+      ? [...originsMap.keys()]
+      : origRule.apiGroups;
+
+    for (const apiGroup of apiGroupsToCheck) {
+      const resourceOrigins = originsMap.get(apiGroup);
+      if (!resourceOrigins) continue;
+
+      for (const [resource, verbOriginsForRes] of resourceOrigins) {
+        if (!matchesAllResources && !origRule.resources.includes(resource)) continue;
+        const verbSet = groupMap.get(apiGroup)?.get(resource);
+        if (!verbSet) continue;
+
+        for (const verb of verbSet) {
+          if (!matchesAllVerbs && !origRule.verbs.includes(verb)) continue;
+          if (!verbOriginsForRes.has(verb)) {
+            verbOriginsForRes.set(verb, []);
+          }
+          verbOriginsForRes.get(verb)!.push(snapshot);
+        }
+      }
+    }
+  }
+
+  const result: GroupedPermission[] = [];
+
+  const sortedGroups = [...groupMap.keys()].sort((a, b) => {
+    if (a === "") return -1;
+    if (b === "") return 1;
+    return a.localeCompare(b);
+  });
+
+  for (const apiGroup of sortedGroups) {
+    const resourceMap = groupMap.get(apiGroup)!;
+    const resourceOrigins = originsMap.get(apiGroup)!;
+    const groupInfo = registry?.get(apiGroup) ?? null;
+
+    const resources: ResourcePermissions[] = [...resourceMap.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([resource, verbs]) => {
+        const rawApiVerbs = groupInfo?.verbsByResource.get(resource) ?? null;
+        const apiVerbs = rawApiVerbs ? new Set(rawApiVerbs) : null;
+        const verbOrigins = resourceOrigins.get(resource) ?? new Map();
+        return { resource, verbs, apiVerbs, verbOrigins };
+      });
+
+    result.push({
+      apiGroup,
+      displayName: getDisplayName(apiGroup),
+      resources,
+    });
+  }
+
+  return result;
+}
+
+export function collectAllVerbs(groups: GroupedPermission[]): string[] {
+  const allVerbs = new Set<string>();
+  for (const group of groups) {
+    for (const res of group.resources) {
+      for (const verb of res.verbs) {
+        allVerbs.add(verb);
+      }
+    }
+  }
+  return VERB_ORDER.filter((v) => allVerbs.has(v)).concat(
+    [...allVerbs].filter((v) => !VERB_ORDER.includes(v)).sort()
+  );
+}
+
+export function resolveWildcards(
+  rules: KubernetesRule[],
+  registry: ResourceRegistry
+): KubernetesRule[] {
+  const resolved: KubernetesRule[] = [];
+
+  for (const rule of rules) {
+    const hasWildcardApiGroups = rule.apiGroups.includes("*");
+    const hasWildcardResources = rule.resources.includes("*");
+    const hasWildcardVerbs = rule.verbs.includes("*");
+
+    if (!hasWildcardApiGroups && !hasWildcardResources && !hasWildcardVerbs) {
+      resolved.push(rule);
+      continue;
+    }
+
+    const expandedApiGroups = hasWildcardApiGroups
+      ? [...registry.keys()]
+      : rule.apiGroups;
+
+    for (const apiGroup of expandedApiGroups) {
+      const groupInfo = registry.get(apiGroup);
+
+      let expandedResources = rule.resources;
+      if (hasWildcardResources && groupInfo) {
+        expandedResources = groupInfo.resources;
+      }
+
+      let expandedVerbs = rule.verbs;
+      if (hasWildcardVerbs && groupInfo) {
+        const allVerbs = new Set<string>();
+        for (const res of expandedResources) {
+          const verbs = groupInfo.verbsByResource.get(res);
+          if (verbs) verbs.forEach((v) => allVerbs.add(v));
+        }
+        expandedVerbs = [...allVerbs];
+      }
+
+      resolved.push({
+        apiGroups: [apiGroup],
+        resources: expandedResources,
+        verbs: expandedVerbs,
+        ...(rule.resourceNames ? { resourceNames: rule.resourceNames } : {}),
+        ...(rule.nonResourceURLs ? { nonResourceURLs: rule.nonResourceURLs } : {}),
+      });
+    }
+  }
+
+  return resolved;
+}
+
+export function computeSummary(
+  role: ClusterRole,
+  groups: GroupedPermission[],
+  allVerbs: string[]
+): RoleSummary {
+  let resourceCount = 0;
+  for (const g of groups) {
+    resourceCount += g.resources.length;
+  }
+
+  return {
+    roleName: role.metadata.name,
+    roleKind: role.kind,
+    apiGroupCount: groups.length,
+    resourceCount,
+    uniqueVerbs: allVerbs,
+  };
+}

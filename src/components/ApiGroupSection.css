@@ -1,0 +1,59 @@
+.api-group-section {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+
+.api-group-section:hover {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+}
+
+.api-group-section__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--color-bg-secondary);
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.api-group-section__header:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.api-group-section__chevron {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.api-group-section__icon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.api-group-section__name {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  flex: 1;
+}
+
+.api-group-section__badge {
+  font-size: 11px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-badge);
+  padding: 3px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
