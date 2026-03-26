@@ -1,0 +1,73 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(136, 153, 180, 0.25);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(136, 153, 180, 0.4);
+}
+
+/* Ant Design table verb-header color classes */
+.verb-header-read { color: #58a6ff !important; }
+.verb-header-write { color: #d29922 !important; }
+.verb-header-delete { color: #f85149 !important; }
+.verb-header-other { color: #bc8cff !important; }
+
+/* Permission cell styles */
+.permission-cell {
+  text-align: center;
+  cursor: default;
+  transition: background 0.15s;
+  min-width: 40px;
+}
+
+.permission-cell--clickable {
+  cursor: pointer;
+}
+
+.permission-cell--clickable:hover {
+  background: rgba(136, 153, 180, 0.08) !important;
+  border-radius: 4px;
+}
+
+.permission-cell--denied {
+  opacity: 0.2;
+}
+
+.permission-cell--phantom {
+  opacity: 0.55;
+}
+
+/* Unresolved row */
+.row-unresolved td {
+  opacity: 0.5;
+}
+
+.row-unresolved:hover td {
+  opacity: 0.75;
+}

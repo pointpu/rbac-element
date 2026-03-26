@@ -1,9 +1,10 @@
-import { useState, useRef, useCallback } from "react";
-import { Check, Minus, CircleCheck } from "lucide-react";
+import { Popover } from "antd";
+import { CheckOutlined, MinusOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import { VERB_CATEGORIES } from "../types";
 import type { RuleOrigin } from "../types";
-import { RulePopover } from "./RulePopover";
-import "./PermissionCell.css";
+import { RulePopoverContent } from "./RulePopover";
+import type { MatchContext } from "./RulePopover";
+import { useAppTheme } from "../theme/ThemeContext";
 
 interface PermissionCellProps {
   verb: string;
@@ -16,58 +17,47 @@ interface PermissionCellProps {
 }
 
 export function PermissionCell({ verb, resource, apiGroup, kindMap, allowed, existsInApi, origins }: PermissionCellProps) {
+  const { verbColor } = useAppTheme();
   const category = VERB_CATEGORIES[verb];
-  const colorVar = category?.color ?? "var(--color-other)";
-  const [open, setOpen] = useState(false);
-  const cellRef = useRef<HTMLTableCellElement>(null);
+  const color = verbColor(category?.category);
   const hasOrigins = origins !== null && origins.length > 0;
   const isPhantom = existsInApi === false;
 
-  const handleCellClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!open && hasOrigins) {
-        setOpen(true);
-      }
-    },
-    [open, hasOrigins]
-  );
-
-  const handleClose = useCallback(() => setOpen(false), []);
-
   if (!allowed) {
     return (
-      <td className="permission-cell permission-cell--denied">
-        <Minus size={14} />
-      </td>
+      <div className="permission-cell permission-cell--denied">
+        <MinusOutlined style={{ fontSize: 14 }} />
+      </div>
     );
   }
 
-  const stateClass = isPhantom ? "permission-cell--phantom" : "permission-cell--allowed";
-  const activeClass = open ? " permission-cell--active" : "";
-  const clickableClass = hasOrigins ? " permission-cell--clickable" : "";
+  const matchContext: MatchContext = { apiGroup, resource, verb };
+  const icon = isPhantom ? (
+    <CheckCircleOutlined style={{ fontSize: 16 }} />
+  ) : (
+    <CheckOutlined style={{ fontSize: 14 }} />
+  );
+
+  const content = (
+    <div
+      className={`permission-cell${isPhantom ? " permission-cell--phantom" : ""}${hasOrigins ? " permission-cell--clickable" : ""}`}
+      style={{ color }}
+    >
+      {icon}
+    </div>
+  );
+
+  if (!hasOrigins) return content;
 
   return (
-    <td
-      ref={cellRef}
-      className={`permission-cell ${stateClass}${activeClass}${clickableClass}`}
-      style={{ color: colorVar }}
-      onClick={hasOrigins ? handleCellClick : undefined}
+    <Popover
+      content={<RulePopoverContent origins={origins!} matchContext={matchContext} kindMap={kindMap} />}
+      title={`Granted by rule${origins!.length > 1 ? "s" : ""}`}
+      trigger="click"
+      placement="top"
+      overlayStyle={{ maxWidth: 460 }}
     >
-      {isPhantom ? (
-        <CircleCheck size={16} strokeWidth={2} />
-      ) : (
-        <Check size={14} strokeWidth={3} />
-      )}
-      {open && hasOrigins && cellRef.current && (
-        <RulePopover
-          origins={origins!}
-          anchorEl={cellRef.current}
-          onClose={handleClose}
-          matchContext={{ apiGroup, resource, verb }}
-          kindMap={kindMap}
-        />
-      )}
-    </td>
+      {content}
+    </Popover>
   );
 }

@@ -1,10 +1,19 @@
 import { useMemo, useCallback } from "react";
-import { X } from "lucide-react";
-import { MultiSelect } from "./MultiSelect";
+import { Select, Button, Flex } from "antd";
+import { ClearOutlined } from "@ant-design/icons";
 import { computeAvailableOptions } from "../utils/filterEngine";
 import type { GroupedPermission, NonResourceUrlPermission, FilterState } from "../types";
 import { EMPTY_FILTER } from "../types";
-import "./FilterPanel.css";
+
+const CORE_SENTINEL = "__core__";
+
+function encodeApiGroup(v: string): string {
+  return v === "" ? CORE_SENTINEL : v;
+}
+
+function decodeApiGroup(v: string): string {
+  return v === CORE_SENTINEL ? "" : v;
+}
 
 interface FilterPanelProps {
   groups: GroupedPermission[];
@@ -16,7 +25,7 @@ interface FilterPanelProps {
 export function FilterPanel({ groups, nonResourceUrls, filter, onChange }: FilterPanelProps) {
   const available = useMemo(
     () => computeAvailableOptions(groups, nonResourceUrls, filter),
-    [groups, nonResourceUrls, filter]
+    [groups, nonResourceUrls, filter],
   );
 
   const hasResourceFilter =
@@ -32,57 +41,120 @@ export function FilterPanel({ groups, nonResourceUrls, filter, onChange }: Filte
     (key: keyof FilterState, values: string[]) => {
       onChange({ ...filter, [key]: values });
     },
-    [filter, onChange]
+    [filter, onChange],
   );
 
   const resetAll = useCallback(() => {
     onChange(EMPTY_FILTER);
   }, [onChange]);
 
+  const toOptions = (items: string[], formatter?: (v: string) => string) =>
+    items.map((v) => ({ label: formatter ? formatter(v) : v, value: v }));
+
+  const apiGroupOptions = useMemo(
+    () => available.apiGroups.map((v) => ({
+      label: v || "(core)",
+      value: encodeApiGroup(v),
+    })),
+    [available.apiGroups],
+  );
+
+  const apiGroupValue = useMemo(
+    () => filter.apiGroups.map(encodeApiGroup),
+    [filter.apiGroups],
+  );
+
+  const handleApiGroupChange = useCallback(
+    (values: string[]) => {
+      update("apiGroups", values.map(decodeApiGroup));
+    },
+    [update],
+  );
+
+  const selectStyle = { width: 200 };
+
   return (
-    <div className="filter-panel">
-      <MultiSelect
-        label="API Group"
-        options={available.apiGroups}
-        selected={filter.apiGroups}
-        onChange={(v) => update("apiGroups", v)}
-        formatOption={(v) => v || "(core)"}
+    <Flex gap={12} align="center" wrap>
+      <Select
+        mode="multiple"
+        placeholder="API Group"
+        options={apiGroupOptions}
+        value={apiGroupValue}
+        onChange={handleApiGroupChange}
         disabled={hasNonResourceFilter}
+        style={selectStyle}
+        maxTagCount={1}
+        maxTagPlaceholder={(omitted) => `+${omitted.length}`}
+        popupMatchSelectWidth={false}
+        allowClear
+        showSearch
+        filterOption={(input, option) =>
+          String(option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+        }
       />
-      <MultiSelect
-        label="Resource"
-        options={available.resources}
-        selected={filter.resources}
+      <Select
+        mode="multiple"
+        placeholder="Resource"
+        options={toOptions(available.resources)}
+        value={filter.resources}
         onChange={(v) => update("resources", v)}
         disabled={hasNonResourceFilter}
+        style={selectStyle}
+        maxTagCount={1}
+        maxTagPlaceholder={(omitted) => `+${omitted.length}`}
+        popupMatchSelectWidth={false}
+        allowClear
+        showSearch
+        filterOption={(input, option) =>
+          String(option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+        }
       />
-      <MultiSelect
-        label="Verb"
-        options={available.verbs}
-        selected={filter.verbs}
+      <Select
+        mode="multiple"
+        placeholder="Verb"
+        options={toOptions(available.verbs)}
+        value={filter.verbs}
         onChange={(v) => update("verbs", v)}
+        style={{ width: 160 }}
+        maxTagCount={1}
+        maxTagPlaceholder={(omitted) => `+${omitted.length}`}
+        popupMatchSelectWidth={false}
+        allowClear
+        showSearch
       />
-      <MultiSelect
-        label="Resource Name"
-        options={available.resourceNames}
-        selected={filter.resourceNames}
+      <Select
+        mode="multiple"
+        placeholder="Resource Name"
+        options={toOptions(available.resourceNames)}
+        value={filter.resourceNames}
         onChange={(v) => update("resourceNames", v)}
         disabled={hasNonResourceFilter}
+        style={selectStyle}
+        maxTagCount={1}
+        maxTagPlaceholder={(omitted) => `+${omitted.length}`}
+        popupMatchSelectWidth={false}
+        allowClear
+        showSearch
       />
-      <MultiSelect
-        label="Non-Resource URL"
-        options={available.nonResourceURLs}
-        selected={filter.nonResourceURLs}
+      <Select
+        mode="multiple"
+        placeholder="Non-Resource URL"
+        options={toOptions(available.nonResourceURLs)}
+        value={filter.nonResourceURLs}
         onChange={(v) => update("nonResourceURLs", v)}
         disabled={hasResourceFilter}
+        style={selectStyle}
+        maxTagCount={1}
+        maxTagPlaceholder={(omitted) => `+${omitted.length}`}
+        popupMatchSelectWidth={false}
+        allowClear
+        showSearch
       />
-
       {hasAny && (
-        <button className="filter-panel__reset" onClick={resetAll} type="button">
-          <X size={14} />
-          Сбросить всё
-        </button>
+        <Button type="text" icon={<ClearOutlined />} onClick={resetAll} size="small">
+          Сбросить
+        </Button>
       )}
-    </div>
+    </Flex>
   );
 }

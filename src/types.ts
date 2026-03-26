@@ -88,16 +88,18 @@ export interface NonResourceUrlPermission {
   verbOrigins: Map<string, RuleOrigin[]>;
 }
 
-export const VERB_CATEGORIES: Record<string, { label: string; color: string }> = {
-  get: { label: "Read", color: "var(--color-read)" },
-  list: { label: "Read", color: "var(--color-read)" },
-  watch: { label: "Read", color: "var(--color-read)" },
-  create: { label: "Write", color: "var(--color-write)" },
-  update: { label: "Write", color: "var(--color-write)" },
-  patch: { label: "Write", color: "var(--color-write)" },
-  delete: { label: "Delete", color: "var(--color-delete)" },
-  deletecollection: { label: "Delete", color: "var(--color-delete)" },
-  impersonate: { label: "Other", color: "var(--color-other)" },
+export type VerbCategory = "read" | "write" | "delete" | "other";
+
+export const VERB_CATEGORIES: Record<string, { label: string; category: VerbCategory }> = {
+  get: { label: "Read", category: "read" },
+  list: { label: "Read", category: "read" },
+  watch: { label: "Read", category: "read" },
+  create: { label: "Write", category: "write" },
+  update: { label: "Write", category: "write" },
+  patch: { label: "Write", category: "write" },
+  delete: { label: "Delete", category: "delete" },
+  deletecollection: { label: "Delete", category: "delete" },
+  impersonate: { label: "Other", category: "other" },
 };
 
 export const VERB_ORDER = [

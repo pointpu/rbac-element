@@ -1,26 +1,18 @@
-import { useState, useRef, useMemo, useCallback } from "react";
-import { ChevronDown, ChevronRight, Globe, Check, Minus } from "lucide-react";
+import { useMemo } from "react";
+import { Collapse, Table, Tag, Typography, Popover } from "antd";
+import { GlobalOutlined, CheckOutlined, MinusOutlined } from "@ant-design/icons";
+import type { ColumnsType } from "antd/es/table";
 import type { NonResourceUrlPermission, RuleOrigin } from "../types";
 import { VERB_ORDER, VERB_CATEGORIES } from "../types";
-import { RulePopover } from "./RulePopover";
-import "./NonResourceUrlsSection.css";
+import { RulePopoverContent } from "./RulePopover";
+import { useAppTheme } from "../theme/ThemeContext";
 
-interface NonResourceUrlsSectionProps {
-  permissions: NonResourceUrlPermission[];
-  kindMap: Map<string, string>;
-  defaultExpanded?: boolean;
-}
+const { Text } = Typography;
 
 function sortVerbs(verbs: Set<string>): string[] {
   const ordered = VERB_ORDER.filter((v) => verbs.has(v));
   const extra = [...verbs].filter((v) => !VERB_ORDER.includes(v)).sort();
   return ordered.concat(extra);
-}
-
-function verbCategoryClass(verb: string): string {
-  const cat = VERB_CATEGORIES[verb];
-  if (!cat) return "verb-other";
-  return `verb-${cat.label.toLowerCase()}`;
 }
 
 function NonResourceVerbCell({
@@ -36,52 +28,44 @@ function NonResourceVerbCell({
   origins: RuleOrigin[] | null;
   kindMap: Map<string, string>;
 }) {
+  const { verbColor } = useAppTheme();
   const cat = VERB_CATEGORIES[verb];
-  const colorVar = cat?.color ?? "var(--color-other)";
-  const [open, setOpen] = useState(false);
-  const cellRef = useRef<HTMLTableCellElement>(null);
+  const color = verbColor(cat?.category);
   const hasOrigins = origins !== null && origins.length > 0;
-
-  const handleClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!open && hasOrigins) setOpen(true);
-    },
-    [open, hasOrigins]
-  );
-
-  const handleClose = useCallback(() => setOpen(false), []);
 
   if (!allowed) {
     return (
-      <td className="nonresource-table__cell nonresource-table__cell--denied">
-        <Minus size={14} />
-      </td>
+      <div className="permission-cell permission-cell--denied">
+        <MinusOutlined style={{ fontSize: 14 }} />
+      </div>
     );
   }
 
-  const activeClass = open ? " nonresource-table__cell--active" : "";
-  const clickableClass = hasOrigins ? " nonresource-table__cell--clickable" : "";
+  const icon = (
+    <div className={`permission-cell${hasOrigins ? " permission-cell--clickable" : ""}`} style={{ color }}>
+      <CheckOutlined style={{ fontSize: 14 }} />
+    </div>
+  );
+
+  if (!hasOrigins) return icon;
 
   return (
-    <td
-      ref={cellRef}
-      className={`nonresource-table__cell nonresource-table__cell--allowed${activeClass}${clickableClass}`}
-      style={{ color: colorVar }}
-      onClick={hasOrigins ? handleClick : undefined}
+    <Popover
+      content={<RulePopoverContent origins={origins!} matchContext={{ url, verb }} kindMap={kindMap} />}
+      title={`Granted by rule${origins!.length > 1 ? "s" : ""}`}
+      trigger="click"
+      placement="top"
+      overlayStyle={{ maxWidth: 460 }}
     >
-      <Check size={14} strokeWidth={3} />
-      {open && hasOrigins && cellRef.current && (
-        <RulePopover
-          origins={origins!}
-          anchorEl={cellRef.current}
-          onClose={handleClose}
-          matchContext={{ url, verb }}
-          kindMap={kindMap}
-        />
-      )}
-    </td>
+      {icon}
+    </Popover>
   );
+}
+
+interface NonResourceUrlsSectionProps {
+  permissions: NonResourceUrlPermission[];
+  kindMap: Map<string, string>;
+  defaultExpanded?: boolean;
 }
 
 export function NonResourceUrlsSection({
@@ -89,7 +73,7 @@ export function NonResourceUrlsSection({
   kindMap,
   defaultExpanded = true,
 }: NonResourceUrlsSectionProps) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const { verbColor } = useAppTheme();
 
   const allVerbs = useMemo(() => {
     const all = new Set<string>();
@@ -99,61 +83,70 @@ export function NonResourceUrlsSection({
     return sortVerbs(all);
   }, [permissions]);
 
+  const columns = useMemo<ColumnsType<NonResourceUrlPermission>>(() => {
+    const urlCol: ColumnsType<NonResourceUrlPermission>[number] = {
+      title: "URL",
+      key: "url",
+      fixed: "left" as const,
+      width: 260,
+      render: (_, p) => (
+        <Text code style={{ fontSize: 12.5 }}>{p.url}</Text>
+      ),
+    };
+
+    const verbCols: ColumnsType<NonResourceUrlPermission> = allVerbs.map((verb) => {
+      const cat = VERB_CATEGORIES[verb];
+      const color = verbColor(cat?.category);
+      return {
+        title: <span style={{ color, fontSize: 11, textTransform: "uppercase" as const, fontWeight: 600 }}>{verb}</span>,
+        key: verb,
+        width: 70,
+        align: "center" as const,
+        render: (_: unknown, p: NonResourceUrlPermission) => (
+          <NonResourceVerbCell
+            verb={verb}
+            url={p.url}
+            allowed={p.verbs.has(verb)}
+            origins={p.verbOrigins.get(verb) ?? null}
+            kindMap={kindMap}
+          />
+        ),
+      };
+    });
+
+    return [urlCol, ...verbCols];
+  }, [allVerbs, kindMap, verbColor]);
+
   if (permissions.length === 0) return null;
 
-  return (
-    <section className="nonresource-section">
-      <button
-        className="nonresource-section__header"
-        onClick={() => setExpanded((prev) => !prev)}
-        aria-expanded={expanded}
-      >
-        <span className="nonresource-section__chevron">
-          {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-        </span>
-        <Globe size={16} className="nonresource-section__icon" />
-        <span className="nonresource-section__name">Non-Resource URLs</span>
-        <span className="nonresource-section__badge">{permissions.length} URLs</span>
-      </button>
+  const headerLabel = (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <GlobalOutlined />
+      <span style={{ fontWeight: 600 }}>Non-Resource URLs</span>
+      <Tag style={{ marginInlineEnd: 0 }}>{permissions.length} URLs</Tag>
+    </span>
+  );
 
-      {expanded && (
-        <div className="nonresource-section__body">
-          <table className="nonresource-table">
-            <thead>
-              <tr>
-                <th className="nonresource-table__url-header">URL</th>
-                {allVerbs.map((verb) => (
-                  <th
-                    key={verb}
-                    className={`nonresource-table__verb-header ${verbCategoryClass(verb)}`}
-                  >
-                    {verb}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {permissions.map((p) => (
-                <tr key={p.url}>
-                  <td className="nonresource-table__url-cell">
-                    <code className="nonresource-table__url">{p.url}</code>
-                  </td>
-                  {allVerbs.map((verb) => (
-                    <NonResourceVerbCell
-                      key={verb}
-                      verb={verb}
-                      url={p.url}
-                      allowed={p.verbs.has(verb)}
-                      origins={p.verbOrigins.get(verb) ?? null}
-                      kindMap={kindMap}
-                    />
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+  return (
+    <Collapse
+      defaultActiveKey={defaultExpanded ? ["non-resource-urls"] : []}
+      items={[
+        {
+          key: "non-resource-urls",
+          label: headerLabel,
+          children: (
+            <Table<NonResourceUrlPermission>
+              columns={columns}
+              dataSource={permissions}
+              rowKey="url"
+              pagination={false}
+              size="small"
+              bordered
+              scroll={{ x: "max-content" }}
+            />
+          ),
+        },
+      ]}
+    />
   );
 }

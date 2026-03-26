@@ -1,53 +1,88 @@
-import { Shield, Database, Key, Zap, Check, CircleCheck } from "lucide-react";
+import { Typography, Space, Card, Statistic, Tag, Switch, Flex } from "antd";
+import {
+  SafetyOutlined,
+  DatabaseOutlined,
+  KeyOutlined,
+  ThunderboltOutlined,
+  CheckOutlined,
+  CheckCircleOutlined,
+  SunOutlined,
+  MoonOutlined,
+} from "@ant-design/icons";
 import type { RoleSummary } from "../types";
-import "./SummaryHeader.css";
+import { useAppTheme } from "../theme/ThemeContext";
+
+const { Title, Text } = Typography;
 
 interface SummaryHeaderProps {
   summary: RoleSummary;
 }
 
 export function SummaryHeader({ summary }: SummaryHeaderProps) {
+  const { isDark, toggle, semantic } = useAppTheme();
+
   return (
-    <div className="summary-header">
-      <div className="summary-header__title-row">
-        <Shield size={28} className="summary-header__shield" />
-        <div>
-          <h1 className="summary-header__name">{summary.roleName}</h1>
-          <span className="summary-header__kind">{summary.roleKind}</span>
-        </div>
-      </div>
+    <Space direction="vertical" size={20} style={{ width: "100%" }}>
+      <Flex justify="space-between" align="flex-start">
+        <Space size={16} align="center">
+          <SafetyOutlined style={{ fontSize: 28, color: semantic.accent }} />
+          <div>
+            <Title level={3} style={{ margin: 0 }}>{summary.roleName}</Title>
+            <Text type="secondary" style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 1 }}>
+              {summary.roleKind}
+            </Text>
+          </div>
+        </Space>
+        <Switch
+          checkedChildren={<MoonOutlined />}
+          unCheckedChildren={<SunOutlined />}
+          checked={isDark}
+          onChange={toggle}
+        />
+      </Flex>
 
-      <div className="summary-header__stats">
-        <div className="summary-header__stat">
-          <Database size={16} />
-          <span className="summary-header__stat-value">{summary.apiGroupCount}</span>
-          <span className="summary-header__stat-label">API Groups</span>
-        </div>
-        <div className="summary-header__stat">
-          <Key size={16} />
-          <span className="summary-header__stat-value">{summary.resourceCount}</span>
-          <span className="summary-header__stat-label">Resources</span>
-        </div>
-        <div className="summary-header__stat">
-          <Zap size={16} />
-          <span className="summary-header__stat-value">{summary.uniqueVerbs.length}</span>
-          <span className="summary-header__stat-label">Verbs</span>
-        </div>
-      </div>
+      <Flex gap={16} wrap>
+        <Card size="small" style={{ minWidth: 140 }}>
+          <Statistic
+            title="API Groups"
+            value={summary.apiGroupCount}
+            prefix={<DatabaseOutlined />}
+            valueStyle={{ fontSize: 18 }}
+          />
+        </Card>
+        <Card size="small" style={{ minWidth: 140 }}>
+          <Statistic
+            title="Resources"
+            value={summary.resourceCount}
+            prefix={<KeyOutlined />}
+            valueStyle={{ fontSize: 18 }}
+          />
+        </Card>
+        <Card size="small" style={{ minWidth: 140 }}>
+          <Statistic
+            title="Verbs"
+            value={summary.uniqueVerbs.length}
+            prefix={<ThunderboltOutlined />}
+            valueStyle={{ fontSize: 18 }}
+          />
+        </Card>
+      </Flex>
 
-      <div className="summary-header__legend">
-        <span className="summary-header__legend-item legend-read">Read</span>
-        <span className="summary-header__legend-item legend-write">Write</span>
-        <span className="summary-header__legend-item legend-delete">Delete</span>
-        <span className="summary-header__legend-item legend-other">Other</span>
-        <span className="summary-header__legend-divider" />
-        <span className="summary-header__legend-item legend-icon-hint">
-          <Check size={12} strokeWidth={3} /> Granted &amp; supported
-        </span>
-        <span className="summary-header__legend-item legend-icon-hint legend-phantom">
-          <CircleCheck size={14} strokeWidth={2} /> Granted, not supported by API
-        </span>
-      </div>
-    </div>
+      <Flex gap={8} align="center" wrap>
+        <Tag color={semantic.read}>Read</Tag>
+        <Tag color={semantic.write}>Write</Tag>
+        <Tag color={semantic.delete}>Delete</Tag>
+        <Tag color={semantic.other}>Other</Tag>
+        <span style={{ width: 1, height: 16, background: "var(--ant-color-border, #30363d)", margin: "0 4px" }} />
+        <Space size={4}>
+          <CheckOutlined style={{ fontSize: 12, color: semantic.accent }} />
+          <Text type="secondary" style={{ fontSize: 12 }}>Granted &amp; supported</Text>
+        </Space>
+        <Space size={4}>
+          <CheckCircleOutlined style={{ fontSize: 14, opacity: 0.55, color: semantic.accent }} />
+          <Text type="secondary" style={{ fontSize: 12 }}>Granted, not supported by API</Text>
+        </Space>
+      </Flex>
+    </Space>
   );
 }

@@ -1,5 +1,5 @@
-import { Loader } from "lucide-react";
-import "./LoadingState.css";
+import { Spin, Result, Button, Typography } from "antd";
+import { LoadingOutlined } from "@ant-design/icons";
 
 interface LoadingStateProps {
   message?: string;
@@ -7,9 +7,11 @@ interface LoadingStateProps {
 
 export function LoadingState({ message = "Resolving API resources..." }: LoadingStateProps) {
   return (
-    <div className="loading-state">
-      <Loader size={32} className="loading-state__spinner" />
-      <p className="loading-state__message">{message}</p>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "80px 20px", gap: 16 }}>
+      <Spin indicator={<LoadingOutlined style={{ fontSize: 32 }} spin />} />
+      <Typography.Text type="secondary" style={{ fontSize: 15 }}>
+        {message}
+      </Typography.Text>
     </div>
   );
 }
@@ -21,13 +23,17 @@ interface ErrorStateProps {
 
 export function ErrorState({ error, onRetry }: ErrorStateProps) {
   return (
-    <div className="loading-state loading-state--error">
-      <p className="loading-state__error-text">{error}</p>
-      {onRetry && (
-        <button className="loading-state__retry" onClick={onRetry}>
-          Retry
-        </button>
-      )}
-    </div>
+    <Result
+      status="error"
+      title="Ошибка загрузки"
+      subTitle={error}
+      extra={
+        onRetry && (
+          <Button type="primary" onClick={onRetry}>
+            Повторить
+          </Button>
+        )
+      }
+    />
   );
 }

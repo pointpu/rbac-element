@@ -1,8 +1,10 @@
-import { useState } from "react";
-import { ChevronDown, ChevronRight, Layers, TriangleAlert } from "lucide-react";
+import { Collapse, Tag, Typography } from "antd";
+import { AppstoreOutlined, WarningOutlined } from "@ant-design/icons";
 import type { GroupedPermission } from "../types";
 import { MatrixTable } from "./MatrixTable";
-import "./ApiGroupSection.css";
+import { useAppTheme } from "../theme/ThemeContext";
+
+const { Text } = Typography;
 
 interface ApiGroupSectionProps {
   group: GroupedPermission;
@@ -17,39 +19,52 @@ export function ApiGroupSection({
   kindMap,
   defaultExpanded = true,
 }: ApiGroupSectionProps) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const { semantic } = useAppTheme();
   const groupMissing = group.existsInApi === false;
 
-  return (
-    <section className={`api-group-section${groupMissing ? " api-group-section--unresolved" : ""}`}>
-      <button
-        className="api-group-section__header"
-        onClick={() => setExpanded((prev) => !prev)}
-        aria-expanded={expanded}
-      >
-        <span className="api-group-section__chevron">
-          {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-        </span>
-        {groupMissing ? (
-          <TriangleAlert size={16} className="api-group-section__warning-icon" />
-        ) : (
-          <Layers size={16} className="api-group-section__icon" />
-        )}
-        <span className="api-group-section__name">{group.displayName}</span>
-        {groupMissing && (
-          <span className="api-group-section__warning-label">not found in API</span>
-        )}
-        <span className="api-group-section__badge">{group.resources.length} resources</span>
-      </button>
-
-      {expanded && (
-        <MatrixTable
-          resources={group.resources}
-          allVerbs={allVerbs}
-          apiGroup={group.apiGroup}
-          kindMap={kindMap}
-        />
+  const headerLabel = (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, opacity: groupMissing ? 0.55 : 1 }}>
+      {groupMissing ? (
+        <WarningOutlined style={{ color: semantic.warning }} />
+      ) : (
+        <AppstoreOutlined style={{ color: semantic.accent }} />
       )}
-    </section>
+      <Text
+        strong
+        style={{
+          fontFamily: "var(--ant-font-family-code, monospace)",
+          fontSize: 14,
+        }}
+      >
+        {group.displayName}
+      </Text>
+      {groupMissing && (
+        <Text type="warning" style={{ fontSize: 11 }}>
+          not found in API
+        </Text>
+      )}
+      <Tag style={{ marginInlineEnd: 0 }}>{group.resources.length} resources</Tag>
+    </span>
+  );
+
+  return (
+    <Collapse
+      defaultActiveKey={defaultExpanded ? [group.apiGroup] : []}
+      style={groupMissing ? { borderColor: semantic.warning, opacity: 0.7 } : undefined}
+      items={[
+        {
+          key: group.apiGroup,
+          label: headerLabel,
+          children: (
+            <MatrixTable
+              resources={group.resources}
+              allVerbs={allVerbs}
+              apiGroup={group.apiGroup}
+              kindMap={kindMap}
+            />
+          ),
+        },
+      ]}
+    />
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState, useCallback, useEffect } from "react";
+import { Layout, Typography, Flex, Empty, Divider } from "antd";
 import {
   parseClusterRole,
   groupRules,
@@ -18,7 +19,9 @@ import { LoadingState, ErrorState } from "./components/LoadingState";
 import type { FilterState } from "./types";
 import { EMPTY_FILTER } from "./types";
 import roleYaml from "../role.yaml?raw";
-import "./App.css";
+
+const { Content } = Layout;
+const { Text } = Typography;
 
 export default function App() {
   const [filter, setFilter] = useState<FilterState>(EMPTY_FILTER);
@@ -71,12 +74,12 @@ export default function App() {
 
   const filteredGroups = useMemo(
     () => applyFilters(groups, filter),
-    [groups, filter]
+    [groups, filter],
   );
 
   const filteredNonResourceUrls = useMemo(
     () => applyNonResourceFilters(nonResourceUrls, filter),
-    [nonResourceUrls, filter]
+    [nonResourceUrls, filter],
   );
 
   const hasResourceFilter =
@@ -93,69 +96,77 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="app">
-        <LoadingState />
-      </div>
+      <Layout style={{ minHeight: "100vh" }}>
+        <Content style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 24px" }}>
+          <LoadingState />
+        </Content>
+      </Layout>
     );
   }
 
   if (error && !registry) {
     return (
-      <div className="app">
-        <ErrorState error={error} onRetry={loadRegistry} />
-      </div>
+      <Layout style={{ minHeight: "100vh" }}>
+        <Content style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 24px" }}>
+          <ErrorState error={error} onRetry={loadRegistry} />
+        </Content>
+      </Layout>
     );
   }
 
   return (
-    <div className="app">
-      <header className="app__header">
+    <Layout style={{ minHeight: "100vh" }}>
+      <Content style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px" }}>
         <SummaryHeader summary={summary} />
-      </header>
 
-      <div className="app__toolbar">
-        <FilterPanel groups={groups} nonResourceUrls={nonResourceUrls} filter={filter} onChange={setFilter} />
-        {hasActiveFilter && !hasNonResourceFilter && (
-          <span className="app__filter-info">
-            {filteredGroups.length} из {groups.length} групп
-          </span>
-        )}
-        {hasActiveFilter && hasNonResourceFilter && !hasResourceFilter && (
-          <span className="app__filter-info">
-            {filteredNonResourceUrls.length} из {nonResourceUrls.length} URLs
-          </span>
-        )}
-      </div>
+        <Divider />
 
-      <main className="app__content">
-        {!hasNonResourceFilter && (
-          filteredGroups.length === 0 && hasActiveFilter ? (
-            <div className="app__empty">Нет ресурсов, соответствующих фильтру.</div>
-          ) : (
-            filteredGroups.map((group) => (
-              <ApiGroupSection
-                key={group.apiGroup}
-                group={group}
-                allVerbs={allVerbs}
-                kindMap={kindMap}
-                defaultExpanded={filteredGroups.length <= 5 || hasActiveFilter}
-              />
-            ))
-          )
-        )}
+        <Flex vertical gap={16}>
+          <Flex align="center" gap={16} wrap>
+            <FilterPanel groups={groups} nonResourceUrls={nonResourceUrls} filter={filter} onChange={setFilter} />
+            {hasActiveFilter && !hasNonResourceFilter && (
+              <Text type="secondary" style={{ fontSize: 13 }}>
+                {filteredGroups.length} из {groups.length} групп
+              </Text>
+            )}
+            {hasActiveFilter && hasNonResourceFilter && !hasResourceFilter && (
+              <Text type="secondary" style={{ fontSize: 13 }}>
+                {filteredNonResourceUrls.length} из {nonResourceUrls.length} URLs
+              </Text>
+            )}
+          </Flex>
 
-        {!hasResourceFilter && filteredNonResourceUrls.length > 0 && (
-          <NonResourceUrlsSection
-            permissions={filteredNonResourceUrls}
-            kindMap={kindMap}
-            defaultExpanded={!hasActiveFilter || hasNonResourceFilter}
-          />
-        )}
+          {!hasNonResourceFilter && (
+            filteredGroups.length === 0 && hasActiveFilter ? (
+              <Empty description="Нет ресурсов, соответствующих фильтру" />
+            ) : (
+              <Flex vertical gap={12}>
+                {filteredGroups.map((group) => (
+                  <ApiGroupSection
+                    key={group.apiGroup}
+                    group={group}
+                    allVerbs={allVerbs}
+                    kindMap={kindMap}
+                    defaultExpanded={filteredGroups.length <= 5 || hasActiveFilter}
+                  />
+                ))}
+              </Flex>
+            )
+          )}
 
-        {hasNonResourceFilter && filteredNonResourceUrls.length === 0 && (
-          <div className="app__empty">Нет Non-Resource URLs, соответствующих фильтру.</div>
-        )}
-      </main>
-    </div>
+          {!hasResourceFilter && filteredNonResourceUrls.length > 0 && (
+            <NonResourceUrlsSection
+              permissions={filteredNonResourceUrls}
+              kindMap={kindMap}
+              defaultExpanded={!hasActiveFilter || hasNonResourceFilter}
+            />
+          )}
+
+          {hasNonResourceFilter && filteredNonResourceUrls.length === 0 && (
+            <Empty description="Нет Non-Resource URLs, соответствующих фильтру" />
+          )}
+        </Flex>
+      </Content>
+    </Layout>
   );
 }
