@@ -28,10 +28,11 @@ export interface ClusterRole {
 }
 
 export interface RuleOrigin {
-  apiGroups: string[];
-  resources: string[];
+  apiGroups?: string[];
+  resources?: string[];
   verbs: string[];
   resourceNames?: string[];
+  nonResourceURLs?: string[];
 }
 
 export interface ResourcePermissions {
@@ -78,6 +79,7 @@ export const EMPTY_FILTER: FilterState = {
 export interface NonResourceUrlPermission {
   url: string;
   verbs: Set<string>;
+  verbOrigins: Map<string, RuleOrigin[]>;
 }
 
 export const VERB_CATEGORIES: Record<string, { label: string; color: string }> = {

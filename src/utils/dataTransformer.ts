@@ -214,17 +214,41 @@ export function resolveWildcards(
 
 export function extractNonResourceUrls(rules: KubernetesRule[]): NonResourceUrlPermission[] {
   const urlMap = new Map<string, Set<string>>();
+  const originsMap = new Map<string, Map<string, RuleOrigin[]>>();
+
   for (const rule of rules) {
     if (!rule.nonResourceURLs || rule.nonResourceURLs.length === 0) continue;
+
+    const snapshot: RuleOrigin = {
+      verbs: rule.verbs,
+      nonResourceURLs: rule.nonResourceURLs,
+      ...(rule.apiGroups ? { apiGroups: rule.apiGroups } : {}),
+      ...(rule.resources ? { resources: rule.resources } : {}),
+      ...(rule.resourceNames ? { resourceNames: rule.resourceNames } : {}),
+    };
+
     for (const url of rule.nonResourceURLs) {
-      if (!urlMap.has(url)) urlMap.set(url, new Set());
+      if (!urlMap.has(url)) {
+        urlMap.set(url, new Set());
+        originsMap.set(url, new Map());
+      }
       const verbSet = urlMap.get(url)!;
-      for (const v of rule.verbs) verbSet.add(v);
+      const verbOrigins = originsMap.get(url)!;
+      for (const v of rule.verbs) {
+        verbSet.add(v);
+        if (!verbOrigins.has(v)) verbOrigins.set(v, []);
+        verbOrigins.get(v)!.push(snapshot);
+      }
     }
   }
+
   return [...urlMap.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([url, verbs]) => ({ url, verbs }));
+    .map(([url, verbs]) => ({
+      url,
+      verbs,
+      verbOrigins: originsMap.get(url) ?? new Map(),
+    }));
 }
 
 export function computeSummary(

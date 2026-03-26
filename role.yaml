@@ -306,6 +306,15 @@ rules:
   - get
   - list
   - watch
+
+- apiGroups:
+  - ""
+  resources:
+  - pods
+
+  verbs:
+  - create
+  - delete
 - apiGroups:
   - ""
   resources:
@@ -492,3 +501,8 @@ rules:
     - /version
   verbs:
     - get
+    - create
+  apiGroups:
+    - authorization.k8s.io
+  resources:
+    - subjectaccessreviews

@@ -6,9 +6,10 @@ import { KindBadge } from "./KindBadge";
 import "./RulePopover.css";
 
 interface MatchContext {
-  apiGroup: string;
-  resource: string;
+  apiGroup?: string;
+  resource?: string;
   verb: string;
+  url?: string;
 }
 
 interface RulePopoverProps {
@@ -141,10 +142,17 @@ function RuleBlock({
           Rule {index + 1} of {total}
         </div>
       )}
-      <RuleValue label="apiGroups" items={rule.apiGroups} matchValue={matchContext.apiGroup} />
-      <ResourcesField items={rule.resources} matchValue={matchContext.resource} kindMap={kindMap} />
+      {rule.apiGroups && rule.apiGroups.length > 0 && (
+        <RuleValue label="apiGroups" items={rule.apiGroups} matchValue={matchContext.apiGroup ?? ""} />
+      )}
+      {rule.resources && rule.resources.length > 0 && (
+        <ResourcesField items={rule.resources} matchValue={matchContext.resource ?? ""} kindMap={kindMap} />
+      )}
       {rule.resourceNames && rule.resourceNames.length > 0 && (
         <RuleInfoField label="resourceNames" items={rule.resourceNames} />
+      )}
+      {rule.nonResourceURLs && rule.nonResourceURLs.length > 0 && (
+        <RuleValue label="nonResourceURLs" items={rule.nonResourceURLs} matchValue={matchContext.url ?? ""} />
       )}
       <RuleValue label="verbs" items={rule.verbs} matchValue={matchContext.verb} />
     </div>

@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { ChevronDown, ChevronRight, Globe } from "lucide-react";
-import type { NonResourceUrlPermission } from "../types";
+import { useState, useRef, useMemo, useCallback } from "react";
+import { ChevronDown, ChevronRight, Globe, Check, Minus } from "lucide-react";
+import type { NonResourceUrlPermission, RuleOrigin } from "../types";
+import { VERB_ORDER, VERB_CATEGORIES } from "../types";
+import { RulePopover } from "./RulePopover";
 import "./NonResourceUrlsSection.css";
 
 interface NonResourceUrlsSectionProps {
@@ -8,11 +10,90 @@ interface NonResourceUrlsSectionProps {
   defaultExpanded?: boolean;
 }
 
+function sortVerbs(verbs: Set<string>): string[] {
+  const ordered = VERB_ORDER.filter((v) => verbs.has(v));
+  const extra = [...verbs].filter((v) => !VERB_ORDER.includes(v)).sort();
+  return ordered.concat(extra);
+}
+
+function verbCategoryClass(verb: string): string {
+  const cat = VERB_CATEGORIES[verb];
+  if (!cat) return "verb-other";
+  return `verb-${cat.label.toLowerCase()}`;
+}
+
+function NonResourceVerbCell({
+  verb,
+  url,
+  allowed,
+  origins,
+}: {
+  verb: string;
+  url: string;
+  allowed: boolean;
+  origins: RuleOrigin[] | null;
+}) {
+  const cat = VERB_CATEGORIES[verb];
+  const colorVar = cat?.color ?? "var(--color-other)";
+  const [open, setOpen] = useState(false);
+  const cellRef = useRef<HTMLTableCellElement>(null);
+  const hasOrigins = origins !== null && origins.length > 0;
+
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!open && hasOrigins) setOpen(true);
+    },
+    [open, hasOrigins]
+  );
+
+  const handleClose = useCallback(() => setOpen(false), []);
+
+  if (!allowed) {
+    return (
+      <td className="nonresource-table__cell nonresource-table__cell--denied">
+        <Minus size={14} />
+      </td>
+    );
+  }
+
+  const activeClass = open ? " nonresource-table__cell--active" : "";
+  const clickableClass = hasOrigins ? " nonresource-table__cell--clickable" : "";
+
+  return (
+    <td
+      ref={cellRef}
+      className={`nonresource-table__cell nonresource-table__cell--allowed${activeClass}${clickableClass}`}
+      style={{ color: colorVar }}
+      onClick={hasOrigins ? handleClick : undefined}
+    >
+      <Check size={14} strokeWidth={3} />
+      {open && hasOrigins && cellRef.current && (
+        <RulePopover
+          origins={origins!}
+          anchorEl={cellRef.current}
+          onClose={handleClose}
+          matchContext={{ url, verb }}
+          kindMap={new Map()}
+        />
+      )}
+    </td>
+  );
+}
+
 export function NonResourceUrlsSection({
   permissions,
   defaultExpanded = true,
 }: NonResourceUrlsSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+
+  const allVerbs = useMemo(() => {
+    const all = new Set<string>();
+    for (const p of permissions) {
+      for (const v of p.verbs) all.add(v);
+    }
+    return sortVerbs(all);
+  }, [permissions]);
 
   if (permissions.length === 0) return null;
 
@@ -36,25 +117,32 @@ export function NonResourceUrlsSection({
           <table className="nonresource-table">
             <thead>
               <tr>
-                <th>URL</th>
-                <th>Verbs</th>
+                <th className="nonresource-table__url-header">URL</th>
+                {allVerbs.map((verb) => (
+                  <th
+                    key={verb}
+                    className={`nonresource-table__verb-header ${verbCategoryClass(verb)}`}
+                  >
+                    {verb}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {permissions.map((p) => (
                 <tr key={p.url}>
-                  <td>
+                  <td className="nonresource-table__url-cell">
                     <code className="nonresource-table__url">{p.url}</code>
                   </td>
-                  <td>
-                    <div className="nonresource-table__verbs">
-                      {[...p.verbs].map((v) => (
-                        <span key={v} className="nonresource-table__verb">
-                          {v}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
+                  {allVerbs.map((verb) => (
+                    <NonResourceVerbCell
+                      key={verb}
+                      verb={verb}
+                      url={p.url}
+                      allowed={p.verbs.has(verb)}
+                      origins={p.verbOrigins.get(verb) ?? null}
+                    />
+                  ))}
                 </tr>
               ))}
             </tbody>
