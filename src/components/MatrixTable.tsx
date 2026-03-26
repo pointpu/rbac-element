@@ -35,28 +35,28 @@ function ResourceLabel({
     const parentPlural = res.resource.slice(0, slashIdx);
     const subName = res.resource.slice(slashIdx + 1);
     const parentKind = kindMap.get(parentPlural) ?? res.kind;
-    const displayKind = parentKind ?? parentPlural;
+    const hasKind = parentKind !== null;
 
     return (
       <>
         {unresolved && (
           <TriangleAlert size={14} className="matrix-table__warning-icon" />
         )}
-        <KindBadge kind={displayKind} />
-        <code>{displayKind}</code>
+        {hasKind && <KindBadge kind={parentKind} />}
+        <code>{parentKind ?? parentPlural}</code>
         <span className="matrix-table__sub-tag">{subName}</span>
       </>
     );
   }
 
-  const kind = res.kind ?? res.resource;
+  const hasKind = res.kind !== null;
   return (
     <>
       {unresolved && (
         <TriangleAlert size={14} className="matrix-table__warning-icon" />
       )}
-      <KindBadge kind={kind} />
-      <code>{kind}</code>
+      {hasKind ? <KindBadge kind={res.kind!} /> : null}
+      <code>{res.kind ?? res.resource}</code>
     </>
   );
 }
