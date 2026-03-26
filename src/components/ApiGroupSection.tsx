@@ -13,12 +13,7 @@ interface ApiGroupSectionProps {
   defaultExpanded?: boolean;
 }
 
-export function ApiGroupSection({
-  group,
-  allVerbs,
-  kindMap,
-  defaultExpanded = true,
-}: ApiGroupSectionProps) {
+export function ApiGroupSection({ group, allVerbs, kindMap, defaultExpanded = true }: ApiGroupSectionProps) {
   const { semantic } = useAppTheme();
   const groupMissing = group.existsInApi === false;
 
@@ -56,12 +51,7 @@ export function ApiGroupSection({
           key: group.apiGroup,
           label: headerLabel,
           children: (
-            <MatrixTable
-              resources={group.resources}
-              allVerbs={allVerbs}
-              apiGroup={group.apiGroup}
-              kindMap={kindMap}
-            />
+            <MatrixTable resources={group.resources} allVerbs={allVerbs} apiGroup={group.apiGroup} kindMap={kindMap} />
           ),
         },
       ]}

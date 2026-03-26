@@ -29,9 +29,7 @@ export function FilterPanel({ groups, nonResourceUrls, filter, onChange }: Filte
   );
 
   const hasResourceFilter =
-    filter.apiGroups.length > 0 ||
-    filter.resources.length > 0 ||
-    filter.resourceNames.length > 0;
+    filter.apiGroups.length > 0 || filter.resources.length > 0 || filter.resourceNames.length > 0;
 
   const hasNonResourceFilter = filter.nonResourceURLs.length > 0;
 
@@ -52,17 +50,15 @@ export function FilterPanel({ groups, nonResourceUrls, filter, onChange }: Filte
     items.map((v) => ({ label: formatter ? formatter(v) : v, value: v }));
 
   const apiGroupOptions = useMemo(
-    () => available.apiGroups.map((v) => ({
-      label: v || "(core)",
-      value: encodeApiGroup(v),
-    })),
+    () =>
+      available.apiGroups.map((v) => ({
+        label: v || "(core)",
+        value: encodeApiGroup(v),
+      })),
     [available.apiGroups],
   );
 
-  const apiGroupValue = useMemo(
-    () => filter.apiGroups.map(encodeApiGroup),
-    [filter.apiGroups],
-  );
+  const apiGroupValue = useMemo(() => filter.apiGroups.map(encodeApiGroup), [filter.apiGroups]);
 
   const handleApiGroupChange = useCallback(
     (values: string[]) => {
@@ -89,7 +85,9 @@ export function FilterPanel({ groups, nonResourceUrls, filter, onChange }: Filte
         allowClear
         showSearch
         filterOption={(input, option) =>
-          String(option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+          String(option?.label ?? "")
+            .toLowerCase()
+            .includes(input.toLowerCase())
         }
       />
       <Select
@@ -106,7 +104,9 @@ export function FilterPanel({ groups, nonResourceUrls, filter, onChange }: Filte
         allowClear
         showSearch
         filterOption={(input, option) =>
-          String(option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+          String(option?.label ?? "")
+            .toLowerCase()
+            .includes(input.toLowerCase())
         }
       />
       <Select

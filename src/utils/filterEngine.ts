@@ -46,12 +46,10 @@ function flatEntries(groups: GroupedPermission[]) {
 export function computeAvailableOptions(
   groups: GroupedPermission[],
   nonResourceUrls: NonResourceUrlPermission[],
-  filter: FilterState
+  filter: FilterState,
 ): AvailableOptions {
   const hasResourceFilter =
-    filter.apiGroups.length > 0 ||
-    filter.resources.length > 0 ||
-    filter.resourceNames.length > 0;
+    filter.apiGroups.length > 0 || filter.resources.length > 0 || filter.resourceNames.length > 0;
   const hasNonResourceFilter = filter.nonResourceURLs.length > 0;
 
   const apiGroups = new Set<string>();
@@ -67,8 +65,7 @@ export function computeAvailableOptions(
       const matchResource = filter.resources.length === 0 || filter.resources.includes(e.resource);
       const matchVerb = filter.verbs.length === 0 || e.verbs.some((v) => filter.verbs.includes(v));
       const matchResNames =
-        filter.resourceNames.length === 0 ||
-        e.resourceNames.some((rn) => filter.resourceNames.includes(rn));
+        filter.resourceNames.length === 0 || e.resourceNames.some((rn) => filter.resourceNames.includes(rn));
 
       if (matchResource && matchVerb && matchResNames) apiGroups.add(e.apiGroup);
       if (matchApiGroup && matchVerb && matchResNames) resources.add(e.resource);
@@ -108,10 +105,7 @@ export function computeAvailableOptions(
 /**
  * Filter groups by all active selectors, removing non-matching groups/resources.
  */
-export function applyFilters(
-  groups: GroupedPermission[],
-  filter: FilterState
-): GroupedPermission[] {
+export function applyFilters(groups: GroupedPermission[], filter: FilterState): GroupedPermission[] {
   const hasFilter =
     filter.apiGroups.length > 0 ||
     filter.resources.length > 0 ||
@@ -126,10 +120,7 @@ export function applyFilters(
       const filtered = g.resources.filter((r) => {
         if (!matchesFilter([r.resource], filter.resources)) return false;
         if (filter.verbs.length > 0 && !filter.verbs.some((v) => r.verbs.has(v))) return false;
-        if (
-          filter.resourceNames.length > 0 &&
-          !r.resourceNames.some((rn) => filter.resourceNames.includes(rn))
-        )
+        if (filter.resourceNames.length > 0 && !r.resourceNames.some((rn) => filter.resourceNames.includes(rn)))
           return false;
         return true;
       });
@@ -144,16 +135,14 @@ export function applyFilters(
  */
 export function applyNonResourceFilters(
   permissions: NonResourceUrlPermission[],
-  filter: FilterState
+  filter: FilterState,
 ): NonResourceUrlPermission[] {
   const hasNonResFilter = filter.nonResourceURLs.length > 0 || filter.verbs.length > 0;
   if (!hasNonResFilter) return permissions;
 
   return permissions.filter((p) => {
-    if (filter.nonResourceURLs.length > 0 && !filter.nonResourceURLs.includes(p.url))
-      return false;
-    if (filter.verbs.length > 0 && !filter.verbs.some((v) => p.verbs.has(v)))
-      return false;
+    if (filter.nonResourceURLs.length > 0 && !filter.nonResourceURLs.includes(p.url)) return false;
+    if (filter.verbs.length > 0 && !filter.verbs.some((v) => p.verbs.has(v))) return false;
     return true;
   });
 }

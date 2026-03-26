@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Collapse, Table, Tag, Typography, Popover } from "antd";
 import { GlobalOutlined, CheckOutlined, MinusOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
@@ -29,6 +29,7 @@ function NonResourceVerbCell({
   kindMap: Map<string, string>;
 }) {
   const { verbColor } = useAppTheme();
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const cat = VERB_CATEGORIES[verb];
   const color = verbColor(cat?.category);
   const hasOrigins = origins !== null && origins.length > 0;
@@ -51,11 +52,20 @@ function NonResourceVerbCell({
 
   return (
     <Popover
-      content={<RulePopoverContent origins={origins!} matchContext={{ url, verb }} kindMap={kindMap} />}
+      content={
+        <RulePopoverContent
+          origins={origins!}
+          matchContext={{ url, verb }}
+          kindMap={kindMap}
+          onRequestClose={() => setPopoverOpen(false)}
+        />
+      }
       title={`Granted by rule${origins!.length > 1 ? "s" : ""}`}
       trigger="click"
       placement="top"
       overlayStyle={{ maxWidth: 460 }}
+      open={popoverOpen}
+      onOpenChange={setPopoverOpen}
     >
       {icon}
     </Popover>
@@ -68,11 +78,7 @@ interface NonResourceUrlsSectionProps {
   defaultExpanded?: boolean;
 }
 
-export function NonResourceUrlsSection({
-  permissions,
-  kindMap,
-  defaultExpanded = true,
-}: NonResourceUrlsSectionProps) {
+export function NonResourceUrlsSection({ permissions, kindMap, defaultExpanded = true }: NonResourceUrlsSectionProps) {
   const { verbColor } = useAppTheme();
 
   const allVerbs = useMemo(() => {
@@ -90,7 +96,9 @@ export function NonResourceUrlsSection({
       fixed: "left" as const,
       width: 260,
       render: (_, p) => (
-        <Text code style={{ fontSize: 12.5 }}>{p.url}</Text>
+        <Text code style={{ fontSize: 12.5 }}>
+          {p.url}
+        </Text>
       ),
     };
 
@@ -98,7 +106,9 @@ export function NonResourceUrlsSection({
       const cat = VERB_CATEGORIES[verb];
       const color = verbColor(cat?.category);
       return {
-        title: <span style={{ color, fontSize: 11, textTransform: "uppercase" as const, fontWeight: 600 }}>{verb}</span>,
+        title: (
+          <span style={{ color, fontSize: 11, textTransform: "uppercase" as const, fontWeight: 600 }}>{verb}</span>
+        ),
         key: verb,
         width: 70,
         align: "center" as const,

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Popover } from "antd";
 import { CheckOutlined, MinusOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import { VERB_CATEGORIES } from "../types";
@@ -16,8 +17,17 @@ interface PermissionCellProps {
   origins: RuleOrigin[] | null;
 }
 
-export function PermissionCell({ verb, resource, apiGroup, kindMap, allowed, existsInApi, origins }: PermissionCellProps) {
+export function PermissionCell({
+  verb,
+  resource,
+  apiGroup,
+  kindMap,
+  allowed,
+  existsInApi,
+  origins,
+}: PermissionCellProps) {
   const { verbColor } = useAppTheme();
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const category = VERB_CATEGORIES[verb];
   const color = verbColor(category?.category);
   const hasOrigins = origins !== null && origins.length > 0;
@@ -51,11 +61,20 @@ export function PermissionCell({ verb, resource, apiGroup, kindMap, allowed, exi
 
   return (
     <Popover
-      content={<RulePopoverContent origins={origins!} matchContext={matchContext} kindMap={kindMap} />}
+      content={
+        <RulePopoverContent
+          origins={origins!}
+          matchContext={matchContext}
+          kindMap={kindMap}
+          onRequestClose={() => setPopoverOpen(false)}
+        />
+      }
       title={`Granted by rule${origins!.length > 1 ? "s" : ""}`}
       trigger="click"
       placement="top"
       overlayStyle={{ maxWidth: 460 }}
+      open={popoverOpen}
+      onOpenChange={setPopoverOpen}
     >
       {content}
     </Popover>

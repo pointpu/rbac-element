@@ -34,7 +34,9 @@ function ResourceLabel({ res, kindMap }: { res: ResourcePermissions; kindMap: Ma
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
         {unresolved && <WarningOutlined style={{ color: semantic.warning, fontSize: 14 }} />}
         {hasKind && <KindBadge kind={parentKind} />}
-        <Text code style={{ fontSize: 12.5 }}>{parentKind ?? parentPlural}</Text>
+        <Text code style={{ fontSize: 12.5 }}>
+          {parentKind ?? parentPlural}
+        </Text>
         <Text
           style={{
             fontSize: 10.5,
@@ -56,7 +58,9 @@ function ResourceLabel({ res, kindMap }: { res: ResourcePermissions; kindMap: Ma
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
       {unresolved && <WarningOutlined style={{ color: semantic.warning, fontSize: 14 }} />}
       {hasKind ? <KindBadge kind={res.kind!} /> : null}
-      <Text code style={{ fontSize: 12.5 }}>{res.kind ?? res.resource}</Text>
+      <Text code style={{ fontSize: 12.5 }}>
+        {res.kind ?? res.resource}
+      </Text>
     </span>
   );
 }
@@ -81,9 +85,7 @@ export function MatrixTable({ resources, allVerbs, apiGroup, kindMap }: MatrixTa
       render: (_, res) => (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <ResourceLabel res={res} kindMap={kindMap} />
-          {res.resourceNames.length > 0 && (
-            <ResourceNamesBadge resourceNames={res.resourceNames} />
-          )}
+          {res.resourceNames.length > 0 && <ResourceNamesBadge resourceNames={res.resourceNames} />}
         </span>
       ),
     };
@@ -92,7 +94,9 @@ export function MatrixTable({ resources, allVerbs, apiGroup, kindMap }: MatrixTa
       const cat = VERB_CATEGORIES[verb];
       const color = verbColor(cat?.category);
       return {
-        title: <span style={{ color, fontSize: 11, textTransform: "uppercase" as const, fontWeight: 600 }}>{verb}</span>,
+        title: (
+          <span style={{ color, fontSize: 11, textTransform: "uppercase" as const, fontWeight: 600 }}>{verb}</span>
+        ),
         key: verb,
         width: 70,
         align: "center" as const,
@@ -125,7 +129,7 @@ export function MatrixTable({ resources, allVerbs, apiGroup, kindMap }: MatrixTa
       size="small"
       bordered
       scroll={{ x: "max-content" }}
-      rowClassName={(record) => record.existsInApi === false ? "row-unresolved" : ""}
+      rowClassName={(record) => (record.existsInApi === false ? "row-unresolved" : "")}
     />
   );
 }

@@ -33,6 +33,10 @@ export interface RuleOrigin {
   verbs: string[];
   resourceNames?: string[];
   nonResourceURLs?: string[];
+  /** 1-based start line in the YAML manifest */
+  lineStart?: number;
+  /** 1-based end line in the YAML manifest (inclusive) */
+  lineEnd?: number;
 }
 
 export interface ResourcePermissions {

@@ -10,7 +10,7 @@ import {
   MoonOutlined,
 } from "@ant-design/icons";
 import type { RoleSummary } from "../types";
-import { useAppTheme } from "../theme/ThemeContext";
+import { useAppTheme, hexToRgba } from "../theme/ThemeContext";
 
 const { Title, Text } = Typography;
 
@@ -27,7 +27,9 @@ export function SummaryHeader({ summary }: SummaryHeaderProps) {
         <Space size={16} align="center">
           <SafetyOutlined style={{ fontSize: 28, color: semantic.accent }} />
           <div>
-            <Title level={3} style={{ margin: 0 }}>{summary.roleName}</Title>
+            <Title level={3} style={{ margin: 0 }}>
+              {summary.roleName}
+            </Title>
             <Text type="secondary" style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 1 }}>
               {summary.roleKind}
             </Text>
@@ -69,18 +71,36 @@ export function SummaryHeader({ summary }: SummaryHeaderProps) {
       </Flex>
 
       <Flex gap={8} align="center" wrap>
-        <Tag color={semantic.read}>Read</Tag>
-        <Tag color={semantic.write}>Write</Tag>
-        <Tag color={semantic.delete}>Delete</Tag>
-        <Tag color={semantic.other}>Other</Tag>
+        {(["read", "write", "delete", "other"] as const).map((cat) => {
+          const color = semantic[cat];
+          return (
+            <Tag
+              key={cat}
+              bordered
+              style={{
+                color,
+                background: hexToRgba(color, 0.1),
+                borderColor: hexToRgba(color, 0.35),
+                fontWeight: 600,
+                textTransform: "capitalize",
+              }}
+            >
+              {cat === "read" ? "Read" : cat === "write" ? "Write" : cat === "delete" ? "Delete" : "Other"}
+            </Tag>
+          );
+        })}
         <span style={{ width: 1, height: 16, background: "var(--ant-color-border, #30363d)", margin: "0 4px" }} />
         <Space size={4}>
           <CheckOutlined style={{ fontSize: 12, color: semantic.accent }} />
-          <Text type="secondary" style={{ fontSize: 12 }}>Granted &amp; supported</Text>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            Granted &amp; supported
+          </Text>
         </Space>
         <Space size={4}>
           <CheckCircleOutlined style={{ fontSize: 14, opacity: 0.55, color: semantic.accent }} />
-          <Text type="secondary" style={{ fontSize: 12 }}>Granted, not supported by API</Text>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            Granted, not supported by API
+          </Text>
         </Space>
       </Flex>
     </Space>

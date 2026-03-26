@@ -31,9 +31,7 @@ async function fetchApiGroups(): Promise<ApiGroupInfo[]> {
 }
 
 async function fetchGroupResources(groupVersion: string): Promise<ApiResourceEntry[]> {
-  const data = await fetchJson<{ resources: ApiResourceEntry[] }>(
-    `${BASE}/apis/${groupVersion}`
-  );
+  const data = await fetchJson<{ resources: ApiResourceEntry[] }>(`${BASE}/apis/${groupVersion}`);
   return data.resources ?? [];
 }
 
@@ -45,10 +43,7 @@ async function fetchCoreResources(): Promise<ApiResourceEntry[]> {
 export async function buildResourceRegistry(): Promise<ResourceRegistry> {
   const registry: ResourceRegistry = new Map();
 
-  const [groups, coreResources] = await Promise.all([
-    fetchApiGroups(),
-    fetchCoreResources(),
-  ]);
+  const [groups, coreResources] = await Promise.all([fetchApiGroups(), fetchCoreResources()]);
 
   const coreInfo: GroupResourceInfo = {
     resources: coreResources.map((r) => r.name),
@@ -66,7 +61,7 @@ export async function buildResourceRegistry(): Promise<ResourceRegistry> {
         kindByResource: new Map(resources.map((r) => [r.name, r.kind])),
       };
       return { name: g.name, info };
-    })
+    }),
   );
 
   for (const result of groupResults) {

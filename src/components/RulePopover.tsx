@@ -1,7 +1,9 @@
-import { Tag, Typography, Space, Divider } from "antd";
+import { Tag, Typography, Space, Divider, Flex } from "antd";
+import { FileTextOutlined } from "@ant-design/icons";
 import type { RuleOrigin } from "../types";
 import { KindBadge } from "./KindBadge";
-import { useAppTheme } from "../theme/ThemeContext";
+import { getSemanticColors, hexToRgba } from "../theme/ThemeContext";
+import { openYamlViewerGlobal } from "./YamlViewerContext";
 
 const { Text } = Typography;
 
@@ -16,29 +18,15 @@ export interface RulePopoverContentProps {
   origins: RuleOrigin[];
   matchContext: MatchContext;
   kindMap: Map<string, string>;
+  onRequestClose?: () => void;
 }
 
 function isMatch(item: string, matchValue: string): boolean {
   return item === "*" || item === matchValue;
 }
 
-function hexToRgba(hex: string, alpha: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function ResourceItem({
-  item,
-  matched,
-  kindMap,
-}: {
-  item: string;
-  matched: boolean;
-  kindMap: Map<string, string>;
-}) {
-  const { semantic } = useAppTheme();
+function ResourceItem({ item, matched, kindMap }: { item: string; matched: boolean; kindMap: Map<string, string> }) {
+  const semantic = getSemanticColors();
   const slashIdx = item.indexOf("/");
   const isSub = slashIdx !== -1;
   const parentPlural = isSub ? item.slice(0, slashIdx) : item;
@@ -58,9 +46,7 @@ function ResourceItem({
       }}
     >
       {kind && <KindBadge kind={kind} size="small" />}
-      <span style={{ fontFamily: "var(--ant-font-family-code, monospace)", fontSize: 12 }}>
-        {kind ?? parentPlural}
-      </span>
+      <span style={{ fontFamily: "var(--ant-font-family-code, monospace)", fontSize: 12 }}>{kind ?? parentPlural}</span>
       {subName && (
         <span style={{ fontSize: 10, opacity: 0.7, fontFamily: "var(--ant-font-family-code, monospace)" }}>
           /{subName}
@@ -70,21 +56,18 @@ function ResourceItem({
   );
 }
 
-function RuleValue({
-  label,
-  items,
-  matchValue,
-}: {
-  label: string;
-  items: string[];
-  matchValue: string;
-}) {
-  const { semantic } = useAppTheme();
+function RuleValue({ label, items, matchValue }: { label: string; items: string[]; matchValue: string }) {
+  const semantic = getSemanticColors();
   return (
     <div style={{ marginBottom: 6 }}>
       <Text
         type="secondary"
-        style={{ fontSize: 11, fontFamily: "var(--ant-font-family-code, monospace)", textTransform: "uppercase", letterSpacing: 0.5 }}
+        style={{
+          fontSize: 11,
+          fontFamily: "var(--ant-font-family-code, monospace)",
+          textTransform: "uppercase",
+          letterSpacing: 0.5,
+        }}
       >
         {label}:
       </Text>
@@ -125,18 +108,18 @@ function ResourcesField({
     <div style={{ marginBottom: 6 }}>
       <Text
         type="secondary"
-        style={{ fontSize: 11, fontFamily: "var(--ant-font-family-code, monospace)", textTransform: "uppercase", letterSpacing: 0.5 }}
+        style={{
+          fontSize: 11,
+          fontFamily: "var(--ant-font-family-code, monospace)",
+          textTransform: "uppercase",
+          letterSpacing: 0.5,
+        }}
       >
         resources:
       </Text>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
         {items.map((item, i) => (
-          <ResourceItem
-            key={i}
-            item={item}
-            matched={isMatch(item, matchValue)}
-            kindMap={kindMap}
-          />
+          <ResourceItem key={i} item={item} matched={isMatch(item, matchValue)} kindMap={kindMap} />
         ))}
       </div>
     </div>
@@ -148,7 +131,12 @@ function RuleInfoField({ label, items }: { label: string; items: string[] }) {
     <div style={{ marginBottom: 6 }}>
       <Text
         type="secondary"
-        style={{ fontSize: 11, fontFamily: "var(--ant-font-family-code, monospace)", textTransform: "uppercase", letterSpacing: 0.5 }}
+        style={{
+          fontSize: 11,
+          fontFamily: "var(--ant-font-family-code, monospace)",
+          textTransform: "uppercase",
+          letterSpacing: 0.5,
+        }}
       >
         {label}:
       </Text>
@@ -169,21 +157,62 @@ function RuleBlock({
   total,
   matchContext,
   kindMap,
+  onRequestClose,
 }: {
   rule: RuleOrigin;
   index: number;
   total: number;
   matchContext: MatchContext;
   kindMap: Map<string, string>;
+  onRequestClose?: () => void;
 }) {
+  const semantic = getSemanticColors();
+  const hasLineInfo = rule.lineStart != null && rule.lineEnd != null;
+  const lineLabel = hasLineInfo
+    ? rule.lineStart === rule.lineEnd
+      ? `L${rule.lineStart}`
+      : `L${rule.lineStart}\u2013${rule.lineEnd}`
+    : null;
+
+  const handleLineClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (hasLineInfo) {
+      onRequestClose?.();
+      requestAnimationFrame(() => {
+        openYamlViewerGlobal(rule.lineStart!, rule.lineEnd!);
+      });
+    }
+  };
+
   return (
     <div>
-      {total > 1 && (
-        <Text type="secondary" style={{ fontSize: 10 }}>
-          Rule {index + 1} of {total}
-        </Text>
-      )}
-      <Space direction="vertical" size={0} style={{ width: "100%", marginTop: total > 1 ? 4 : 0 }}>
+      <Flex align="center" gap={6} style={{ marginBottom: 2 }}>
+        {total > 1 && (
+          <Text type="secondary" style={{ fontSize: 10 }}>
+            Rule {index + 1} of {total}
+          </Text>
+        )}
+        {lineLabel && (
+          <Tag
+            icon={<FileTextOutlined />}
+            onClick={handleLineClick}
+            style={{
+              fontSize: 10,
+              lineHeight: "16px",
+              padding: "0 5px",
+              marginInlineEnd: 0,
+              fontFamily: "var(--ant-font-family-code, monospace)",
+              cursor: "pointer",
+              color: semantic.accent,
+              borderColor: hexToRgba(semantic.accent, 0.35),
+              background: hexToRgba(semantic.accent, 0.08),
+            }}
+          >
+            {lineLabel}
+          </Tag>
+        )}
+      </Flex>
+      <Space direction="vertical" size={0} style={{ width: "100%" }}>
         {rule.apiGroups && rule.apiGroups.length > 0 && (
           <RuleValue label="apiGroups" items={rule.apiGroups} matchValue={matchContext.apiGroup ?? ""} />
         )}
@@ -202,13 +231,20 @@ function RuleBlock({
   );
 }
 
-export function RulePopoverContent({ origins, matchContext, kindMap }: RulePopoverContentProps) {
+export function RulePopoverContent({ origins, matchContext, kindMap, onRequestClose }: RulePopoverContentProps) {
   return (
     <div style={{ maxWidth: 420, maxHeight: 400, overflow: "auto" }}>
       {origins.map((rule, i) => (
         <div key={i}>
           {i > 0 && <Divider style={{ margin: "8px 0" }} />}
-          <RuleBlock rule={rule} index={i} total={origins.length} matchContext={matchContext} kindMap={kindMap} />
+          <RuleBlock
+            rule={rule}
+            index={i}
+            total={origins.length}
+            matchContext={matchContext}
+            kindMap={kindMap}
+            onRequestClose={onRequestClose}
+          />
         </div>
       ))}
     </div>
