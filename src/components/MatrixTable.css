@@ -77,6 +77,25 @@
   vertical-align: middle;
 }
 
+.matrix-table__row--unresolved {
+  opacity: 0.45;
+}
+
+.matrix-table__row--unresolved:hover {
+  opacity: 0.65;
+}
+
+.matrix-table__warning-icon {
+  color: var(--color-warning);
+  vertical-align: middle;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.matrix-table__row--unresolved .matrix-table__warning-icon {
+  opacity: 1;
+}
+
 .matrix-table__sub-tag {
   display: inline-block;
   margin-left: 6px;

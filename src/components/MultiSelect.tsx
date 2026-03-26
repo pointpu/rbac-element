@@ -8,6 +8,7 @@ interface MultiSelectProps {
   selected: string[];
   onChange: (selected: string[]) => void;
   formatOption?: (value: string) => string;
+  disabled?: boolean;
 }
 
 export function MultiSelect({
@@ -16,6 +17,7 @@ export function MultiSelect({
   selected,
   onChange,
   formatOption,
+  disabled = false,
 }: MultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -66,14 +68,16 @@ export function MultiSelect({
   const hasValue = selected.length > 0;
 
   return (
-    <div className="multi-select" ref={rootRef}>
+    <div className={`multi-select${disabled ? " multi-select--disabled" : ""}`} ref={rootRef}>
       <button
         className={`multi-select__trigger${open ? " multi-select__trigger--open" : ""}${hasValue ? " multi-select__trigger--has-value" : ""}`}
         onClick={() => {
+          if (disabled) return;
           setOpen(!open);
           if (open) setSearch("");
         }}
         type="button"
+        disabled={disabled}
       >
         <span className={`multi-select__label${hasValue ? " multi-select__label--active" : ""}`}>
           {hasValue

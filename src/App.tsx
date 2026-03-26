@@ -7,7 +7,7 @@ import {
   resolveWildcards,
   extractNonResourceUrls,
 } from "./utils/dataTransformer";
-import { applyFilters } from "./utils/filterEngine";
+import { applyFilters, applyNonResourceFilters } from "./utils/filterEngine";
 import { buildResourceRegistry } from "./utils/k8sApiClient";
 import type { ResourceRegistry } from "./utils/k8sApiClient";
 import { SummaryHeader } from "./components/SummaryHeader";
@@ -74,11 +74,22 @@ export default function App() {
     [groups, filter]
   );
 
-  const hasActiveFilter =
+  const filteredNonResourceUrls = useMemo(
+    () => applyNonResourceFilters(nonResourceUrls, filter),
+    [nonResourceUrls, filter]
+  );
+
+  const hasResourceFilter =
     filter.apiGroups.length > 0 ||
     filter.resources.length > 0 ||
-    filter.verbs.length > 0 ||
     filter.resourceNames.length > 0;
+
+  const hasNonResourceFilter = filter.nonResourceURLs.length > 0;
+
+  const hasActiveFilter =
+    hasResourceFilter ||
+    hasNonResourceFilter ||
+    filter.verbs.length > 0;
 
   if (loading) {
     return (
@@ -103,34 +114,46 @@ export default function App() {
       </header>
 
       <div className="app__toolbar">
-        <FilterPanel groups={groups} filter={filter} onChange={setFilter} />
-        {hasActiveFilter && (
+        <FilterPanel groups={groups} nonResourceUrls={nonResourceUrls} filter={filter} onChange={setFilter} />
+        {hasActiveFilter && !hasNonResourceFilter && (
           <span className="app__filter-info">
             {filteredGroups.length} из {groups.length} групп
+          </span>
+        )}
+        {hasActiveFilter && hasNonResourceFilter && !hasResourceFilter && (
+          <span className="app__filter-info">
+            {filteredNonResourceUrls.length} из {nonResourceUrls.length} URLs
           </span>
         )}
       </div>
 
       <main className="app__content">
-        {filteredGroups.length === 0 && hasActiveFilter ? (
-          <div className="app__empty">Нет ресурсов, соответствующих фильтру.</div>
-        ) : (
-          filteredGroups.map((group) => (
-            <ApiGroupSection
-              key={group.apiGroup}
-              group={group}
-              allVerbs={allVerbs}
-              kindMap={kindMap}
-              defaultExpanded={filteredGroups.length <= 5 || hasActiveFilter}
-            />
-          ))
+        {!hasNonResourceFilter && (
+          filteredGroups.length === 0 && hasActiveFilter ? (
+            <div className="app__empty">Нет ресурсов, соответствующих фильтру.</div>
+          ) : (
+            filteredGroups.map((group) => (
+              <ApiGroupSection
+                key={group.apiGroup}
+                group={group}
+                allVerbs={allVerbs}
+                kindMap={kindMap}
+                defaultExpanded={filteredGroups.length <= 5 || hasActiveFilter}
+              />
+            ))
+          )
         )}
 
-        {nonResourceUrls.length > 0 && (
+        {!hasResourceFilter && filteredNonResourceUrls.length > 0 && (
           <NonResourceUrlsSection
-            permissions={nonResourceUrls}
-            defaultExpanded={!hasActiveFilter}
+            permissions={filteredNonResourceUrls}
+            kindMap={kindMap}
+            defaultExpanded={!hasActiveFilter || hasNonResourceFilter}
           />
+        )}
+
+        {hasNonResourceFilter && filteredNonResourceUrls.length === 0 && (
+          <div className="app__empty">Нет Non-Resource URLs, соответствующих фильтру.</div>
         )}
       </main>
     </div>

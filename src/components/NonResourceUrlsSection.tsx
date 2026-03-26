@@ -7,6 +7,7 @@ import "./NonResourceUrlsSection.css";
 
 interface NonResourceUrlsSectionProps {
   permissions: NonResourceUrlPermission[];
+  kindMap: Map<string, string>;
   defaultExpanded?: boolean;
 }
 
@@ -27,11 +28,13 @@ function NonResourceVerbCell({
   url,
   allowed,
   origins,
+  kindMap,
 }: {
   verb: string;
   url: string;
   allowed: boolean;
   origins: RuleOrigin[] | null;
+  kindMap: Map<string, string>;
 }) {
   const cat = VERB_CATEGORIES[verb];
   const colorVar = cat?.color ?? "var(--color-other)";
@@ -74,7 +77,7 @@ function NonResourceVerbCell({
           anchorEl={cellRef.current}
           onClose={handleClose}
           matchContext={{ url, verb }}
-          kindMap={new Map()}
+          kindMap={kindMap}
         />
       )}
     </td>
@@ -83,6 +86,7 @@ function NonResourceVerbCell({
 
 export function NonResourceUrlsSection({
   permissions,
+  kindMap,
   defaultExpanded = true,
 }: NonResourceUrlsSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -141,6 +145,7 @@ export function NonResourceUrlsSection({
                       url={p.url}
                       allowed={p.verbs.has(verb)}
                       origins={p.verbOrigins.get(verb) ?? null}
+                      kindMap={kindMap}
                     />
                   ))}
                 </tr>

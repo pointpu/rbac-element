@@ -7,14 +7,38 @@ kind: ClusterRole
 metadata:
   annotations:
     rbac.authorization.kubernetes.io/autoupdate: "true"
-  creationTimestamp: "2026-03-25T14:38:51Z"
+  creationTimestamp: "2025-08-07T11:40:57Z"
   labels:
     kubernetes.io/bootstrapping: rbac-defaults
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
   name: edit
-  resourceVersion: "1887"
-  uid: 3710ad9f-0213-4cfa-811f-6e2e904f590f
+  resourceVersion: "62880760"
+  uid: 827f9cfa-afaa-42e6-bbd7-9553de2bde44
 rules:
+- apiGroups:
+  - aquasecurity.github.io
+  resources:
+  - configauditreports
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - aquasecurity.github.io
+  resources:
+  - exposedsecretreports
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - aquasecurity.github.io
+  resources:
+  - vulnerabilityreports
+  verbs:
+  - get
+  - list
+  - watch
 - apiGroups:
   - cert-manager.io
   resources:
@@ -23,16 +47,15 @@ rules:
   - issuers
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - cert-manager.io
   resources:
   - certificates/status
   verbs:
-
   - update
 - apiGroups:
   - acme.cert-manager.io
@@ -41,10 +64,10 @@ rules:
   - orders
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - cert-manager.io
   resources:
@@ -72,27 +95,10 @@ rules:
   - get
   - list
   - watch
+  - create
+  - update
   - patch
-- apiGroups:
-  - front.in-cloud.io
-  resources:
-  - '*'
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - front.in-cloud.io
-  resources:
-  - 'breadcrumbs/status'
-  verbs:
-  - get
-  - list
-  - watch
-  # - create
-  # - update
-  # - patch
-  # - delete
+  - delete
 - apiGroups:
   - ""
   resources:
@@ -122,10 +128,10 @@ rules:
   - pods/proxy
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - ""
   resources:
@@ -136,6 +142,7 @@ rules:
   - ""
   resources:
   - configmaps
+  - events
   - persistentvolumeclaims
   - replicationcontrollers
   - replicationcontrollers/scale
@@ -145,27 +152,16 @@ rules:
   - services/proxy
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - ""
   resources:
   - serviceaccounts/token
   verbs:
   - create
-- apiGroups:
-  - ""
-  - events.k8s.io
-  resources:
-  - events
-  verbs:
-  - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
 - apiGroups:
   - apps
   resources:
@@ -179,20 +175,20 @@ rules:
   - statefulsets/scale
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - autoscaling
   resources:
   - horizontalpodautoscalers
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - batch
   resources:
@@ -200,10 +196,10 @@ rules:
   - jobs
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - extensions
   resources:
@@ -218,20 +214,20 @@ rules:
   - replicationcontrollers/scale
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - policy
   resources:
   - poddisruptionbudgets
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - networking.k8s.io
   resources:
@@ -239,41 +235,222 @@ rules:
   - networkpolicies
   verbs:
   - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - delete
+  - deletecollection
+  - patch
+  - update
 - apiGroups:
   - coordination.k8s.io
   resources:
   - leases
   verbs:
   - create
-  # - delete
-  # - deletecollection
+  - delete
+  - deletecollection
   - get
   - list
-  # - patch
-  # - update
+  - patch
+  - update
   - watch
 - apiGroups:
-  - resource.k8s.io
+  - metrics.k8s.io
   resources:
-  - resourceclaims
-  - resourceclaimtemplates
+  - pods
+  - nodes
   verbs:
-  - create
-  # - delete
-  # - deletecollection
-  # - patch
-  # - update
+  - get
+  - list
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - replicationcontrollers
+  - services
+  - secrets
+  - configmaps
+  - namespaces
+  - limitranges
+  - resourcequotas
+  - nodes
+  - persistentvolumes
+  - persistentvolumeclaims
+  - serviceaccounts
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  - statefulsets
+  - daemonsets
+  - replicasets
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - batch
+  resources:
+  - jobs
+  - cronjobs
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - autoscaling
+  resources:
+  - horizontalpodautoscalers
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - policy
+  resources:
+  - poddisruptionbudgets
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - networking.k8s.io
+  resources:
+  - networkpolicies
+  - ingresses
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - storage.k8s.io
+  resources:
+  - storageclasses
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - roles
+  - rolebindings
+  - clusterroles
+  - clusterrolebindings
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - apiextensions.k8s.io
+  resources:
+  - customresourcedefinitions
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - aquasecurity.github.io
+  resources:
+  - '*'
+  verbs:
+  - get
+  - list
+  - watch
 - apiGroups:
   - front.in-cloud.io
   resources:
   - '*'
   verbs:
-  # - '*'
-  - update
+  - get
+  - list
+  - watch
+- apiGroups:
+  - operator.victoriametrics.com
+  resources:
+  - vlagents
+  - vlagents/finalizers
+  - vlagents/status
+  - vlclusters
+  - vlclusters/finalizers
+  - vlclusters/status
+  - vlogs
+  - vlogs/finalizers
+  - vlogs/status
+  - vlsingles
+  - vlsingles/finalizers
+  - vlsingles/status
+  - vmagents
+  - vmagents/finalizers
+  - vmagents/status
+  - vmalertmanagerconfigs
+  - vmalertmanagerconfigs/finalizers
+  - vmalertmanagerconfigs/status
+  - vmalertmanagers
+  - vmalertmanagers/finalizers
+  - vmalertmanagers/status
+  - vmalerts
+  - vmalerts/finalizers
+  - vmalerts/status
+  - vmanomalies
+  - vmanomalies/finalizers
+  - vmanomalies/status
+  - vmauths
+  - vmauths/finalizers
+  - vmauths/status
+  - vmclusters
+  - vmclusters/finalizers
+  - vmclusters/status
+  - vmnodescrapes
+  - vmnodescrapes/finalizers
+  - vmnodescrapes/status
+  - vmpodscrapes
+  - vmpodscrapes/finalizers
+  - vmpodscrapes/status
+  - vmprobes
+  - vmprobes/finalizers
+  - vmprobes/status
+  - vmrules
+  - vmrules/finalizers
+  - vmrules/status
+  - vmscrapeconfigs
+  - vmscrapeconfigs/finalizers
+  - vmscrapeconfigs/status
+  - vmservicescrapes
+  - vmservicescrapes/finalizers
+  - vmservicescrapes/status
+  - vmsingles
+  - vmsingles/finalizers
+  - vmsingles/status
+  - vmstaticscrapes
+  - vmstaticscrapes/finalizers
+  - vmstaticscrapes/status
+  - vmusers
+  - vmusers/finalizers
+  - vmusers/status
+  - vtclusters
+  - vtclusters/finalizers
+  - vtclusters/status
+  - vtsingles
+  - vtsingles/finalizers
+  - vtsingles/status
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - mco.in-cloud.io
+  resources:
+  - machineconfigpools
+  - renderedmachineconfigs
+  - machineconfigs
+  verbs:
+  - get
+  - list
+  - watch
 - apiGroups:
   - ""
   resources:
@@ -295,6 +472,7 @@ rules:
   - ""
   resources:
   - bindings
+  - events
   - limitranges
   - namespaces/status
   - pods/log
@@ -306,28 +484,10 @@ rules:
   - get
   - list
   - watch
-
-- apiGroups:
-  - ""
-  resources:
-  - pods
-
-  verbs:
-  - create
-  - delete
 - apiGroups:
   - ""
   resources:
   - namespaces
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - ""
-  - events.k8s.io
-  resources:
-  - events
   verbs:
   - get
   - list
@@ -418,91 +578,10 @@ rules:
   - list
   - watch
 - apiGroups:
-  - resource.k8s.io
+  - ""
   resources:
-  - resourceclaims
-  - resourceclaims/status
-  - resourceclaimtemplates
+  - podtemplates
   verbs:
   - get
   - list
   - watch
-# - apiGroups:
-#   - "*"
-#   resources:
-#   - '*'
-#   verbs:
-#   - "*"
-- verbs:
-    - get
-    - list
-    - watch
-    - update
-  apiGroups:
-    - certificates.k8s.io
-  resources:
-    - certificatesigningrequests
-- verbs:
-    - update
-    - patch
-  apiGroups:
-    - certificates.k8s.io
-  resources:
-    - certificatesigningrequests/status
-- verbs:
-    - sign
-  apiGroups:
-    - certificates.k8s.io
-  resources:
-    - signers
-  resourceNames:
-    - 1issuers.cert-manager.io/*
-    - 2clusterissuers.cert-manager.io/*
-    - 3issuers.cert-manager.io/*
-    - 3clusterissuers.cert-manager.io/*
-    - 4issuers.cert-manager.io/*
-    - 4clusterissuers.cert-manager.io/*
-    - 5issuers.cert-manager.io/*
-    - 5clusterissuers.cert-manager.io/*
-    - 6issuers.cert-manager.io/*
-    - 6clusterissuers.cert-manager.io/*
-    - 7issuers.cert-manager.io/*
-    - 7clusterissuers.cert-manager.io/*
-    - 8issuers.cert-manager.io/*
-    - 8clusterissuers.cert-manager.io/*
-    - 9issuers.cert-manager.io/*
-    - 9clusterissuers.cert-manager.io/*
-    - 10issuers.cert-manager.io/*
-    - 10clusterissuers.cert-manager.io/*
-    - 11issuers.cert-manager.io/*
-    - 11clusterissuers.cert-manager.io/*
-    - 12issuers.cert-manager.io/*
-    - 12clusterissuers.cert-manager.io/*
-    - 13issuers.cert-manager.io/*
-    - 13clusterissuers.cert-manager.io/*
-    - 14issuers.cert-manager.io/*
-    - 14clusterissuers.cert-manager.io/*
-    - 15issuers.cert-manager.io/*
-    - 15clusterissuers.cert-manager.io/*
-    - 16issuers.cert-manager.io/*
-    - 16clusterissuers.cert-manager.io/*
-- verbs:
-    - create
-  apiGroups:
-    - authorization.k8s.io
-  resources:
-    - subjectaccessreviews
-- nonResourceURLs:
-    - /healthz
-    - /healthz/*
-    - /metrics
-    - /api
-    - /api/*
-    - /version
-  verbs:
-    - get
-    - create
-  apiGroups:
-    - authorization.k8s.io
-  resources:
-    - subjectaccessreviews

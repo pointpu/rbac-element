@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Layers } from "lucide-react";
+import { ChevronDown, ChevronRight, Layers, TriangleAlert } from "lucide-react";
 import type { GroupedPermission } from "../types";
 import { MatrixTable } from "./MatrixTable";
 import "./ApiGroupSection.css";
@@ -18,9 +18,10 @@ export function ApiGroupSection({
   defaultExpanded = true,
 }: ApiGroupSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const groupMissing = group.existsInApi === false;
 
   return (
-    <section className="api-group-section">
+    <section className={`api-group-section${groupMissing ? " api-group-section--unresolved" : ""}`}>
       <button
         className="api-group-section__header"
         onClick={() => setExpanded((prev) => !prev)}
@@ -29,8 +30,15 @@ export function ApiGroupSection({
         <span className="api-group-section__chevron">
           {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         </span>
-        <Layers size={16} className="api-group-section__icon" />
+        {groupMissing ? (
+          <TriangleAlert size={16} className="api-group-section__warning-icon" />
+        ) : (
+          <Layers size={16} className="api-group-section__icon" />
+        )}
         <span className="api-group-section__name">{group.displayName}</span>
+        {groupMissing && (
+          <span className="api-group-section__warning-label">not found in API</span>
+        )}
         <span className="api-group-section__badge">{group.resources.length} resources</span>
       </button>
 

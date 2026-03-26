@@ -127,16 +127,28 @@ export function groupRules(
         const rawApiVerbs = groupInfo?.verbsByResource.get(resource) ?? null;
         const apiVerbs = rawApiVerbs ? new Set(rawApiVerbs) : null;
         const kind = groupInfo?.kindByResource.get(resource) ?? null;
+        const existsInApi = groupInfo
+          ? groupInfo.resources.includes(resource)
+          : registry
+            ? false
+            : null;
         const verbOrigins = resourceOrigins.get(resource) ?? new Map();
         const namesSet = resNamesForGroup.get(resource);
         const resourceNames = namesSet ? [...namesSet].sort() : [];
-        return { resource, kind, verbs, apiVerbs, verbOrigins, resourceNames };
+        return { resource, kind, verbs, apiVerbs, existsInApi, verbOrigins, resourceNames };
       });
+
+    const groupExistsInApi = groupInfo
+      ? true
+      : registry
+        ? false
+        : null;
 
     result.push({
       apiGroup,
       displayName: getDisplayName(apiGroup),
       resources,
+      existsInApi: groupExistsInApi,
     });
   }
 
@@ -187,6 +199,11 @@ export function resolveWildcards(
       let expandedResources = rule.resources;
       if (hasWildcardResources && groupInfo) {
         expandedResources = groupInfo.resources;
+      } else if (hasWildcardApiGroups && !hasWildcardResources && groupInfo) {
+        expandedResources = rule.resources.filter(
+          (r) => groupInfo.resources.includes(r)
+        );
+        if (expandedResources.length === 0) continue;
       }
 
       let expandedVerbs = rule.verbs;

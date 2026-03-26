@@ -3,6 +3,11 @@
   min-width: 180px;
 }
 
+.multi-select--disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .multi-select__trigger {
   display: flex;
   align-items: center;

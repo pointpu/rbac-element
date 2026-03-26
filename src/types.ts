@@ -42,6 +42,8 @@ export interface ResourcePermissions {
   verbs: Set<string>;
   /** Verbs that the K8s API actually supports for this resource (from discovery). Null if unknown. */
   apiVerbs: Set<string> | null;
+  /** Whether the resource exists in the API group according to discovery. null = no discovery data. */
+  existsInApi: boolean | null;
   /** Maps each verb to the original rule(s) that granted it */
   verbOrigins: Map<string, RuleOrigin[]>;
   /** Aggregated resourceNames restrictions across all rules for this resource */
@@ -52,6 +54,8 @@ export interface GroupedPermission {
   apiGroup: string;
   displayName: string;
   resources: ResourcePermissions[];
+  /** Whether the API group exists in cluster discovery. null = no discovery data. */
+  existsInApi: boolean | null;
 }
 
 export interface RoleSummary {
@@ -67,6 +71,7 @@ export interface FilterState {
   resources: string[];
   verbs: string[];
   resourceNames: string[];
+  nonResourceURLs: string[];
 }
 
 export const EMPTY_FILTER: FilterState = {
@@ -74,6 +79,7 @@ export const EMPTY_FILTER: FilterState = {
   resources: [],
   verbs: [],
   resourceNames: [],
+  nonResourceURLs: [],
 };
 
 export interface NonResourceUrlPermission {

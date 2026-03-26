@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { TriangleAlert } from "lucide-react";
 import type { ResourcePermissions } from "../types";
 import { VERB_CATEGORIES } from "../types";
 import { KindBadge } from "./KindBadge";
@@ -28,16 +29,21 @@ function ResourceLabel({
 }) {
   const slashIdx = res.resource.indexOf("/");
   const isSub = slashIdx !== -1;
+  const unresolved = res.existsInApi === false;
 
   if (isSub) {
     const parentPlural = res.resource.slice(0, slashIdx);
     const subName = res.resource.slice(slashIdx + 1);
-    const parentKind = kindMap.get(parentPlural);
+    const parentKind = kindMap.get(parentPlural) ?? res.kind;
+    const displayKind = parentKind ?? parentPlural;
 
     return (
       <>
-        {parentKind && <KindBadge kind={parentKind} />}
-        <code>{parentKind ?? parentPlural}</code>
+        {unresolved && (
+          <TriangleAlert size={14} className="matrix-table__warning-icon" />
+        )}
+        <KindBadge kind={displayKind} />
+        <code>{displayKind}</code>
         <span className="matrix-table__sub-tag">{subName}</span>
       </>
     );
@@ -46,6 +52,9 @@ function ResourceLabel({
   const kind = res.kind ?? res.resource;
   return (
     <>
+      {unresolved && (
+        <TriangleAlert size={14} className="matrix-table__warning-icon" />
+      )}
       <KindBadge kind={kind} />
       <code>{kind}</code>
     </>
@@ -76,7 +85,7 @@ export function MatrixTable({ resources, allVerbs, apiGroup, kindMap }: MatrixTa
         </thead>
         <tbody>
           {resources.map((res) => (
-            <tr key={res.resource} className="matrix-table__row">
+            <tr key={res.resource} className={`matrix-table__row${res.existsInApi === false ? " matrix-table__row--unresolved" : ""}`}>
               <td className="matrix-table__resource-name">
                 <ResourceLabel res={res} kindMap={kindMap} />
                 {res.resourceNames.length > 0 && (
