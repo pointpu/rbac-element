@@ -1,0 +1,115 @@
+.nonresource-section {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+
+.nonresource-section:hover {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+}
+
+.nonresource-section__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--color-bg-secondary);
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.nonresource-section__header:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.nonresource-section__chevron {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.nonresource-section__icon {
+  color: var(--color-other);
+  flex-shrink: 0;
+}
+
+.nonresource-section__name {
+  flex: 1;
+}
+
+.nonresource-section__badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-badge);
+  padding: 3px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.nonresource-section__body {
+  padding: 0;
+}
+
+.nonresource-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.nonresource-table th {
+  background: var(--color-bg-tertiary);
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.nonresource-table td {
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.nonresource-table tr:last-child td {
+  border-bottom: none;
+}
+
+.nonresource-table tr:hover td {
+  background: var(--color-row-hover);
+}
+
+.nonresource-table__url {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  font-size: 13px;
+}
+
+.nonresource-table__verbs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nonresource-table__verb {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  background: var(--color-bg-badge);
+  color: var(--color-text-secondary);
+}

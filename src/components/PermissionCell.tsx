@@ -9,12 +9,13 @@ interface PermissionCellProps {
   verb: string;
   resource: string;
   apiGroup: string;
+  kindMap: Map<string, string>;
   allowed: boolean;
   existsInApi: boolean | null;
   origins: RuleOrigin[] | null;
 }
 
-export function PermissionCell({ verb, resource, apiGroup, allowed, existsInApi, origins }: PermissionCellProps) {
+export function PermissionCell({ verb, resource, apiGroup, kindMap, allowed, existsInApi, origins }: PermissionCellProps) {
   const category = VERB_CATEGORIES[verb];
   const colorVar = category?.color ?? "var(--color-other)";
   const [open, setOpen] = useState(false);
@@ -64,6 +65,7 @@ export function PermissionCell({ verb, resource, apiGroup, allowed, existsInApi,
           anchorEl={cellRef.current}
           onClose={handleClose}
           matchContext={{ apiGroup, resource, verb }}
+          kindMap={kindMap}
         />
       )}
     </td>

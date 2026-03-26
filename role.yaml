@@ -424,3 +424,71 @@ rules:
 #   - '*'
 #   verbs:
 #   - "*"
+- verbs:
+    - get
+    - list
+    - watch
+    - update
+  apiGroups:
+    - certificates.k8s.io
+  resources:
+    - certificatesigningrequests
+- verbs:
+    - update
+    - patch
+  apiGroups:
+    - certificates.k8s.io
+  resources:
+    - certificatesigningrequests/status
+- verbs:
+    - sign
+  apiGroups:
+    - certificates.k8s.io
+  resources:
+    - signers
+  resourceNames:
+    - 1issuers.cert-manager.io/*
+    - 2clusterissuers.cert-manager.io/*
+    - 3issuers.cert-manager.io/*
+    - 3clusterissuers.cert-manager.io/*
+    - 4issuers.cert-manager.io/*
+    - 4clusterissuers.cert-manager.io/*
+    - 5issuers.cert-manager.io/*
+    - 5clusterissuers.cert-manager.io/*
+    - 6issuers.cert-manager.io/*
+    - 6clusterissuers.cert-manager.io/*
+    - 7issuers.cert-manager.io/*
+    - 7clusterissuers.cert-manager.io/*
+    - 8issuers.cert-manager.io/*
+    - 8clusterissuers.cert-manager.io/*
+    - 9issuers.cert-manager.io/*
+    - 9clusterissuers.cert-manager.io/*
+    - 10issuers.cert-manager.io/*
+    - 10clusterissuers.cert-manager.io/*
+    - 11issuers.cert-manager.io/*
+    - 11clusterissuers.cert-manager.io/*
+    - 12issuers.cert-manager.io/*
+    - 12clusterissuers.cert-manager.io/*
+    - 13issuers.cert-manager.io/*
+    - 13clusterissuers.cert-manager.io/*
+    - 14issuers.cert-manager.io/*
+    - 14clusterissuers.cert-manager.io/*
+    - 15issuers.cert-manager.io/*
+    - 15clusterissuers.cert-manager.io/*
+    - 16issuers.cert-manager.io/*
+    - 16clusterissuers.cert-manager.io/*
+- verbs:
+    - create
+  apiGroups:
+    - authorization.k8s.io
+  resources:
+    - subjectaccessreviews
+- nonResourceURLs:
+    - /healthz
+    - /healthz/*
+    - /metrics
+    - /api
+    - /api/*
+    - /version
+  verbs:
+    - get

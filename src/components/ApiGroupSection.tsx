@@ -7,12 +7,14 @@ import "./ApiGroupSection.css";
 interface ApiGroupSectionProps {
   group: GroupedPermission;
   allVerbs: string[];
+  kindMap: Map<string, string>;
   defaultExpanded?: boolean;
 }
 
 export function ApiGroupSection({
   group,
   allVerbs,
+  kindMap,
   defaultExpanded = true,
 }: ApiGroupSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -32,7 +34,14 @@ export function ApiGroupSection({
         <span className="api-group-section__badge">{group.resources.length} resources</span>
       </button>
 
-      {expanded && <MatrixTable resources={group.resources} allVerbs={allVerbs} apiGroup={group.apiGroup} />}
+      {expanded && (
+        <MatrixTable
+          resources={group.resources}
+          allVerbs={allVerbs}
+          apiGroup={group.apiGroup}
+          kindMap={kindMap}
+        />
+      )}
     </section>
   );
 }

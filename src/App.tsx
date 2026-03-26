@@ -5,35 +5,23 @@ import {
   collectAllVerbs,
   computeSummary,
   resolveWildcards,
+  extractNonResourceUrls,
 } from "./utils/dataTransformer";
+import { applyFilters } from "./utils/filterEngine";
 import { buildResourceRegistry } from "./utils/k8sApiClient";
 import type { ResourceRegistry } from "./utils/k8sApiClient";
 import { SummaryHeader } from "./components/SummaryHeader";
-import { SearchBar } from "./components/SearchBar";
+import { FilterPanel } from "./components/FilterPanel";
 import { ApiGroupSection } from "./components/ApiGroupSection";
+import { NonResourceUrlsSection } from "./components/NonResourceUrlsSection";
 import { LoadingState, ErrorState } from "./components/LoadingState";
-import type { GroupedPermission } from "./types";
+import type { FilterState } from "./types";
+import { EMPTY_FILTER } from "./types";
 import roleYaml from "../role.yaml?raw";
 import "./App.css";
 
-function filterGroups(groups: GroupedPermission[], query: string): GroupedPermission[] {
-  if (!query.trim()) return groups;
-  const q = query.toLowerCase();
-  return groups
-    .map((group) => {
-      const groupNameMatch =
-        group.displayName.toLowerCase().includes(q) || group.apiGroup.toLowerCase().includes(q);
-      if (groupNameMatch) return group;
-
-      const filtered = group.resources.filter((r) => r.resource.toLowerCase().includes(q));
-      if (filtered.length === 0) return null;
-      return { ...group, resources: filtered };
-    })
-    .filter((g): g is GroupedPermission => g !== null);
-}
-
 export default function App() {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [filter, setFilter] = useState<FilterState>(EMPTY_FILTER);
   const [registry, setRegistry] = useState<ResourceRegistry | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +47,7 @@ export default function App() {
 
   const role = useMemo(() => parseClusterRole(roleYaml), []);
 
-  const { groups, allVerbs, summary } = useMemo(() => {
+  const { groups, allVerbs, summary, nonResourceUrls, kindMap } = useMemo(() => {
     const resolvedRules = registry
       ? resolveWildcards(role.rules, registry)
       : role.rules;
@@ -67,17 +55,30 @@ export default function App() {
     const groups = groupRules(resolvedRules, role.rules, registry);
     const allVerbs = collectAllVerbs(groups);
     const summary = computeSummary(role, groups, allVerbs);
-    return { groups, allVerbs, summary };
+    const nonResourceUrls = extractNonResourceUrls(role.rules);
+
+    const kindMap = new Map<string, string>();
+    if (registry) {
+      for (const [, groupInfo] of registry) {
+        for (const [plural, kind] of groupInfo.kindByResource) {
+          if (!kindMap.has(plural)) kindMap.set(plural, kind);
+        }
+      }
+    }
+
+    return { groups, allVerbs, summary, nonResourceUrls, kindMap };
   }, [role, registry]);
 
-  const handleSearch = useCallback((q: string) => {
-    setSearchQuery(q);
-  }, []);
-
   const filteredGroups = useMemo(
-    () => filterGroups(groups, searchQuery),
-    [groups, searchQuery]
+    () => applyFilters(groups, filter),
+    [groups, filter]
   );
+
+  const hasActiveFilter =
+    filter.apiGroups.length > 0 ||
+    filter.resources.length > 0 ||
+    filter.verbs.length > 0 ||
+    filter.resourceNames.length > 0;
 
   if (loading) {
     return (
@@ -102,26 +103,34 @@ export default function App() {
       </header>
 
       <div className="app__toolbar">
-        <SearchBar onSearch={handleSearch} />
-        {searchQuery && (
+        <FilterPanel groups={groups} filter={filter} onChange={setFilter} />
+        {hasActiveFilter && (
           <span className="app__filter-info">
-            {filteredGroups.length} of {groups.length} groups
+            {filteredGroups.length} из {groups.length} групп
           </span>
         )}
       </div>
 
       <main className="app__content">
-        {filteredGroups.length === 0 ? (
-          <div className="app__empty">No matching resources found.</div>
+        {filteredGroups.length === 0 && hasActiveFilter ? (
+          <div className="app__empty">Нет ресурсов, соответствующих фильтру.</div>
         ) : (
           filteredGroups.map((group) => (
             <ApiGroupSection
               key={group.apiGroup}
               group={group}
               allVerbs={allVerbs}
-              defaultExpanded={filteredGroups.length <= 5 || searchQuery.length > 0}
+              kindMap={kindMap}
+              defaultExpanded={filteredGroups.length <= 5 || hasActiveFilter}
             />
           ))
+        )}
+
+        {nonResourceUrls.length > 0 && (
+          <NonResourceUrlsSection
+            permissions={nonResourceUrls}
+            defaultExpanded={!hasActiveFilter}
+          />
         )}
       </main>
     </div>

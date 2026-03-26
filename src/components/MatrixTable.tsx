@@ -1,12 +1,16 @@
+import { useMemo } from "react";
 import type { ResourcePermissions } from "../types";
 import { VERB_CATEGORIES } from "../types";
+import { KindBadge } from "./KindBadge";
 import { PermissionCell } from "./PermissionCell";
+import { ResourceNamesBadge } from "./ResourceNamesBadge";
 import "./MatrixTable.css";
 
 interface MatrixTableProps {
   resources: ResourcePermissions[];
   allVerbs: string[];
   apiGroup: string;
+  kindMap: Map<string, string>;
 }
 
 function verbCategoryClass(verb: string): string {
@@ -15,14 +19,55 @@ function verbCategoryClass(verb: string): string {
   return `verb-${cat.label.toLowerCase()}`;
 }
 
-export function MatrixTable({ resources, allVerbs, apiGroup }: MatrixTableProps) {
+function ResourceLabel({
+  res,
+  kindMap,
+}: {
+  res: ResourcePermissions;
+  kindMap: Map<string, string>;
+}) {
+  const slashIdx = res.resource.indexOf("/");
+  const isSub = slashIdx !== -1;
+
+  if (isSub) {
+    const parentPlural = res.resource.slice(0, slashIdx);
+    const subName = res.resource.slice(slashIdx + 1);
+    const parentKind = kindMap.get(parentPlural);
+
+    return (
+      <>
+        {parentKind && <KindBadge kind={parentKind} />}
+        <code>{parentKind ?? parentPlural}</code>
+        <span className="matrix-table__sub-tag">{subName}</span>
+      </>
+    );
+  }
+
+  const kind = res.kind ?? res.resource;
+  return (
+    <>
+      <KindBadge kind={kind} />
+      <code>{kind}</code>
+    </>
+  );
+}
+
+export function MatrixTable({ resources, allVerbs, apiGroup, kindMap }: MatrixTableProps) {
+  const activeVerbs = useMemo(() => {
+    const used = new Set<string>();
+    for (const res of resources) {
+      for (const v of res.verbs) used.add(v);
+    }
+    return allVerbs.filter((v) => used.has(v));
+  }, [resources, allVerbs]);
+
   return (
     <div className="matrix-table-wrapper">
       <table className="matrix-table">
         <thead>
           <tr>
             <th className="matrix-table__resource-header">Resource</th>
-            {allVerbs.map((verb) => (
+            {activeVerbs.map((verb) => (
               <th key={verb} className={`matrix-table__verb-header ${verbCategoryClass(verb)}`}>
                 <span>{verb}</span>
               </th>
@@ -33,14 +78,18 @@ export function MatrixTable({ resources, allVerbs, apiGroup }: MatrixTableProps)
           {resources.map((res) => (
             <tr key={res.resource} className="matrix-table__row">
               <td className="matrix-table__resource-name">
-                <code>{res.resource}</code>
+                <ResourceLabel res={res} kindMap={kindMap} />
+                {res.resourceNames.length > 0 && (
+                  <ResourceNamesBadge resourceNames={res.resourceNames} />
+                )}
               </td>
-              {allVerbs.map((verb) => (
+              {activeVerbs.map((verb) => (
                 <PermissionCell
                   key={verb}
                   verb={verb}
                   resource={res.resource}
                   apiGroup={apiGroup}
+                  kindMap={kindMap}
                   allowed={res.verbs.has(verb)}
                   existsInApi={res.apiVerbs === null ? null : res.apiVerbs.has(verb)}
                   origins={res.verbOrigins.get(verb) ?? null}

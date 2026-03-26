@@ -1,0 +1,25 @@
+.kind-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  letter-spacing: 0.04em;
+  color: #fff;
+  vertical-align: middle;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.kind-badge--small {
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 9px;
+  border-radius: 9px;
+}

@@ -31,15 +31,20 @@ export interface RuleOrigin {
   apiGroups: string[];
   resources: string[];
   verbs: string[];
+  resourceNames?: string[];
 }
 
 export interface ResourcePermissions {
   resource: string;
+  /** Kubernetes Kind resolved from API discovery (e.g. "Pod" for "pods"). Null if unknown. */
+  kind: string | null;
   verbs: Set<string>;
   /** Verbs that the K8s API actually supports for this resource (from discovery). Null if unknown. */
   apiVerbs: Set<string> | null;
   /** Maps each verb to the original rule(s) that granted it */
   verbOrigins: Map<string, RuleOrigin[]>;
+  /** Aggregated resourceNames restrictions across all rules for this resource */
+  resourceNames: string[];
 }
 
 export interface GroupedPermission {
@@ -54,6 +59,25 @@ export interface RoleSummary {
   apiGroupCount: number;
   resourceCount: number;
   uniqueVerbs: string[];
+}
+
+export interface FilterState {
+  apiGroups: string[];
+  resources: string[];
+  verbs: string[];
+  resourceNames: string[];
+}
+
+export const EMPTY_FILTER: FilterState = {
+  apiGroups: [],
+  resources: [],
+  verbs: [],
+  resourceNames: [],
+};
+
+export interface NonResourceUrlPermission {
+  url: string;
+  verbs: Set<string>;
 }
 
 export const VERB_CATEGORIES: Record<string, { label: string; color: string }> = {

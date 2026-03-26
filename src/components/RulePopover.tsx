@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { RuleOrigin } from "../types";
+import { KindBadge } from "./KindBadge";
 import "./RulePopover.css";
 
 interface MatchContext {
@@ -15,10 +16,37 @@ interface RulePopoverProps {
   anchorEl: HTMLElement;
   onClose: () => void;
   matchContext: MatchContext;
+  kindMap: Map<string, string>;
 }
 
 function isMatch(item: string, matchValue: string): boolean {
   return item === "*" || item === matchValue;
+}
+
+function ResourceItem({
+  item,
+  matched,
+  kindMap,
+}: {
+  item: string;
+  matched: boolean;
+  kindMap: Map<string, string>;
+}) {
+  const slashIdx = item.indexOf("/");
+  const isSub = slashIdx !== -1;
+  const parentPlural = isSub ? item.slice(0, slashIdx) : item;
+  const subName = isSub ? item.slice(slashIdx + 1) : null;
+  const kind = kindMap.get(parentPlural);
+
+  const cls = `rule-popover__field-item rule-popover__field-item--resource${matched ? " rule-popover__field-item--matched" : ""}`;
+
+  return (
+    <li className={cls}>
+      {kind && <KindBadge kind={kind} size="small" />}
+      <span className="rule-popover__resource-name">{kind ?? parentPlural}</span>
+      {subName && <span className="rule-popover__resource-sub">{subName}</span>}
+    </li>
+  );
 }
 
 function RuleValue({
@@ -54,16 +82,57 @@ function RuleValue({
   );
 }
 
+function ResourcesField({
+  items,
+  matchValue,
+  kindMap,
+}: {
+  items: string[];
+  matchValue: string;
+  kindMap: Map<string, string>;
+}) {
+  return (
+    <div className="rule-popover__field">
+      <span className="rule-popover__field-label">resources:</span>
+      <ul className="rule-popover__field-list">
+        {items.map((item, i) => (
+          <ResourceItem
+            key={i}
+            item={item}
+            matched={isMatch(item, matchValue)}
+            kindMap={kindMap}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function RuleInfoField({ label, items }: { label: string; items: string[] }) {
+  return (
+    <div className="rule-popover__field">
+      <span className="rule-popover__field-label">{label}:</span>
+      <ul className="rule-popover__field-list">
+        {items.map((item, i) => (
+          <li key={i} className="rule-popover__field-item rule-popover__field-item--info">{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function RuleBlock({
   rule,
   index,
   total,
   matchContext,
+  kindMap,
 }: {
   rule: RuleOrigin;
   index: number;
   total: number;
   matchContext: MatchContext;
+  kindMap: Map<string, string>;
 }) {
   return (
     <div className="rule-popover__rule">
@@ -73,13 +142,16 @@ function RuleBlock({
         </div>
       )}
       <RuleValue label="apiGroups" items={rule.apiGroups} matchValue={matchContext.apiGroup} />
-      <RuleValue label="resources" items={rule.resources} matchValue={matchContext.resource} />
+      <ResourcesField items={rule.resources} matchValue={matchContext.resource} kindMap={kindMap} />
+      {rule.resourceNames && rule.resourceNames.length > 0 && (
+        <RuleInfoField label="resourceNames" items={rule.resourceNames} />
+      )}
       <RuleValue label="verbs" items={rule.verbs} matchValue={matchContext.verb} />
     </div>
   );
 }
 
-export function RulePopover({ origins, anchorEl, onClose, matchContext }: RulePopoverProps) {
+export function RulePopover({ origins, anchorEl, onClose, matchContext, kindMap }: RulePopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const reposition = useCallback(() => {
@@ -166,6 +238,7 @@ export function RulePopover({ origins, anchorEl, onClose, matchContext }: RulePo
             index={i}
             total={origins.length}
             matchContext={matchContext}
+            kindMap={kindMap}
           />
         ))}
       </div>

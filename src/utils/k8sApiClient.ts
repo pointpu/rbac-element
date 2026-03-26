@@ -7,12 +7,14 @@ interface ApiGroupInfo {
 
 interface ApiResourceEntry {
   name: string;
+  kind: string;
   verbs: string[];
 }
 
 export interface GroupResourceInfo {
   resources: string[];
   verbsByResource: Map<string, string[]>;
+  kindByResource: Map<string, string>;
 }
 
 export type ResourceRegistry = Map<string, GroupResourceInfo>;
@@ -51,6 +53,7 @@ export async function buildResourceRegistry(): Promise<ResourceRegistry> {
   const coreInfo: GroupResourceInfo = {
     resources: coreResources.map((r) => r.name),
     verbsByResource: new Map(coreResources.map((r) => [r.name, r.verbs])),
+    kindByResource: new Map(coreResources.map((r) => [r.name, r.kind])),
   };
   registry.set("", coreInfo);
 
@@ -60,6 +63,7 @@ export async function buildResourceRegistry(): Promise<ResourceRegistry> {
       const info: GroupResourceInfo = {
         resources: resources.map((r) => r.name),
         verbsByResource: new Map(resources.map((r) => [r.name, r.verbs])),
+        kindByResource: new Map(resources.map((r) => [r.name, r.kind])),
       };
       return { name: g.name, info };
     })

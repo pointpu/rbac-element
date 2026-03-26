@@ -6,6 +6,7 @@ import type {
   RoleSummary,
   KubernetesRule,
   RuleOrigin,
+  NonResourceUrlPermission,
 } from "../types";
 import { VERB_ORDER } from "../types";
 import type { ResourceRegistry } from "./k8sApiClient";
@@ -26,34 +27,47 @@ export function groupRules(
 ): GroupedPermission[] {
   const groupMap = new Map<string, Map<string, Set<string>>>();
   const originsMap = new Map<string, Map<string, Map<string, RuleOrigin[]>>>();
+  const resourceNamesMap = new Map<string, Map<string, Set<string>>>();
 
   for (const rule of rules) {
+    if (!rule.apiGroups || !rule.resources) continue;
     for (const apiGroup of rule.apiGroups) {
       if (!groupMap.has(apiGroup)) {
         groupMap.set(apiGroup, new Map());
         originsMap.set(apiGroup, new Map());
+        resourceNamesMap.set(apiGroup, new Map());
       }
       const resourceMap = groupMap.get(apiGroup)!;
       const resourceOrigins = originsMap.get(apiGroup)!;
+      const resNamesForGroup = resourceNamesMap.get(apiGroup)!;
 
       for (const resource of rule.resources) {
         if (!resourceMap.has(resource)) {
           resourceMap.set(resource, new Set());
           resourceOrigins.set(resource, new Map());
+          resNamesForGroup.set(resource, new Set());
         }
         const verbSet = resourceMap.get(resource)!;
         for (const verb of rule.verbs) {
           verbSet.add(verb);
+        }
+        if (rule.resourceNames) {
+          const namesSet = resNamesForGroup.get(resource)!;
+          for (const rn of rule.resourceNames) {
+            namesSet.add(rn);
+          }
         }
       }
     }
   }
 
   for (const origRule of originalRules) {
+    if (!origRule.apiGroups || !origRule.resources) continue;
     const snapshot: RuleOrigin = {
       apiGroups: origRule.apiGroups,
       resources: origRule.resources,
       verbs: origRule.verbs,
+      ...(origRule.resourceNames ? { resourceNames: origRule.resourceNames } : {}),
     };
 
     const matchesAllApiGroups = origRule.apiGroups.includes("*");
@@ -95,15 +109,28 @@ export function groupRules(
   for (const apiGroup of sortedGroups) {
     const resourceMap = groupMap.get(apiGroup)!;
     const resourceOrigins = originsMap.get(apiGroup)!;
+    const resNamesForGroup = resourceNamesMap.get(apiGroup)!;
     const groupInfo = registry?.get(apiGroup) ?? null;
 
     const resources: ResourcePermissions[] = [...resourceMap.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
+      .sort(([a], [b]) => {
+        const aParent = a.includes("/") ? a.split("/")[0] : a;
+        const bParent = b.includes("/") ? b.split("/")[0] : b;
+        if (aParent !== bParent) return aParent.localeCompare(bParent);
+        const aIsSub = a.includes("/");
+        const bIsSub = b.includes("/");
+        if (!aIsSub && bIsSub) return -1;
+        if (aIsSub && !bIsSub) return 1;
+        return a.localeCompare(b);
+      })
       .map(([resource, verbs]) => {
         const rawApiVerbs = groupInfo?.verbsByResource.get(resource) ?? null;
         const apiVerbs = rawApiVerbs ? new Set(rawApiVerbs) : null;
+        const kind = groupInfo?.kindByResource.get(resource) ?? null;
         const verbOrigins = resourceOrigins.get(resource) ?? new Map();
-        return { resource, verbs, apiVerbs, verbOrigins };
+        const namesSet = resNamesForGroup.get(resource);
+        const resourceNames = namesSet ? [...namesSet].sort() : [];
+        return { resource, kind, verbs, apiVerbs, verbOrigins, resourceNames };
       });
 
     result.push({
@@ -137,6 +164,10 @@ export function resolveWildcards(
   const resolved: KubernetesRule[] = [];
 
   for (const rule of rules) {
+    if (!rule.apiGroups || !rule.resources) {
+      resolved.push(rule);
+      continue;
+    }
     const hasWildcardApiGroups = rule.apiGroups.includes("*");
     const hasWildcardResources = rule.resources.includes("*");
     const hasWildcardVerbs = rule.verbs.includes("*");
@@ -179,6 +210,21 @@ export function resolveWildcards(
   }
 
   return resolved;
+}
+
+export function extractNonResourceUrls(rules: KubernetesRule[]): NonResourceUrlPermission[] {
+  const urlMap = new Map<string, Set<string>>();
+  for (const rule of rules) {
+    if (!rule.nonResourceURLs || rule.nonResourceURLs.length === 0) continue;
+    for (const url of rule.nonResourceURLs) {
+      if (!urlMap.has(url)) urlMap.set(url, new Set());
+      const verbSet = urlMap.get(url)!;
+      for (const v of rule.verbs) verbSet.add(v);
+    }
+  }
+  return [...urlMap.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([url, verbs]) => ({ url, verbs }));
 }
 
 export function computeSummary(
